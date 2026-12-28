@@ -1,0 +1,450 @@
+P10.Arc.complementary_count {n m : ℕ} {c : ℝ} {z : ℂ} (hn : 0 < n) (hc : 0 ≤ c) (hu : c ≤ 1) (hz : ‖z‖ = 1)
+  (hm : ↑n * (1 - Real.arccos c / Real.pi) = ↑m) :
+  {i | ¬c ≤ (z * star (P10.Arc.phase (P10.Arc.grid n 0 i))).re}.card ≤ m
+P10.Arc.equalLaw_apply {n : ℕ} (F : Finset (Fin n)) : (P10.Arc.equalLaw n) ↑F = (↑n)⁻¹ * ↑F.card
+P10.Arc.grid_cost {n m : ℕ} {c : ℝ} {z : ℂ} (hn : 0 < n) (hc : 0 ≤ c) (hu : c ≤ 1) (hz : ‖z‖ = 1)
+  (hm : ↑n * (1 - Real.arccos c / Real.pi) = ↑m) :
+  (P10.Arc.equalLaw n) {i | ¬c ≤ (z * star (P10.Arc.phase (P10.Arc.grid n 0 i))).re} ≤
+    1 - ENNReal.ofReal (Real.arccos c / Real.pi)
+P10.Arc.null_of_irrational_cover {X : Type} [MeasurableSpace X] [MeasurableSingletonClass X]
+  {μ : MeasureTheory.Measure X} {M : Set X} {x : X} [MeasureTheory.IsProbabilityMeasure μ] {a : ℝ} (ha : 0 ≤ a)
+  (hi : Irrational (a / Real.pi)) (hM : MeasurableSet M) (H : P10.Arc.Θ → Set X)
+  (hH : ∀ (u : P10.Arc.Θ), MeasurableSet (H u)) (hsub : ∀ (u : P10.Arc.Θ), H u ⊆ M)
+  (hcap : ∀ y ∈ M, ∃ v, {u | y ∈ H u} ⊆ Metric.closedBall v a)
+  (hlower : ∀ (u : P10.Arc.Θ), μ M * ENNReal.ofReal (a / Real.pi) ≤ μ (H u)) (hx : x ∈ M) : μ {x} = 0
+P10.Arc.rational_period {γ : ℝ} (hu : γ ≤ 1) (hr : ∃ t, ↑t = γ) : ∃ n m, 0 < n ∧ ↑n * (1 - γ) = ↑m
+P10.Two.Diffuse.countable_null {X : Type} [MeasurableSpace X] {μ : MeasureTheory.Measure X} (hd : P10.Two.Diffuse μ)
+  {s : Set X} (hs : s.Countable) : μ s = 0
+P10.Two.best_size {ε E : ℝ} (h₀ : 0 ≤ E) (hE : E < 1) (hε : 0 ≤ ε) (hmin : 1 ≤ 2 * E + ε) :
+  P10.Two.Size E ε (P10.Two.bestWeight E ε)
+P10.Two.diffuse_of_coverage {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {ε a : ℝ} {correct : Prop}
+  (hn : 2 ≤ Fintype.card I) {μ : MeasureTheory.Measure (P10.Two.Plays I r ε correct)}
+  [MeasureTheory.IsProbabilityMeasure μ] (ha : 0 ≤ a) (hi : Irrational (a / Real.pi))
+  (hc : ∀ (E : P10.Two.Edge I), P10.Two.Coverage μ E a) : P10.Two.Diffuse μ
+P10.Two.diffuse_of_null {X : Type} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  (μ : MeasureTheory.Measure X) [μ.OuterRegular] (h : ∀ (x : X), μ {x} = 0) : P10.Two.Diffuse μ
+P10.Two.finite_component {I : Type} [Fintype I] [DecidableEq I] {T : Finset I} {r q : ℕ} {s ε : ℝ} {realOnly : Prop}
+  {p : ENNReal} {Ω : Type} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω] [Finite Ω]
+  (μ : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure μ] (E : P10.Two.Edge I) (hi : P10.Two.left E ∉ T)
+  (hj : P10.Two.right E ∉ T) (hr : T.card + 1 = r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε)
+  (hs : P10.Two.Size (ε * ↑q) ε s) (f : Ω → ℂ) (hf : Continuous f) (hu : ∀ (ω : Ω), ‖f ω‖ = 1)
+  (hp :
+    ∀ (z : ℂ),
+      ‖z‖ ≤ 1 →
+        (realOnly → z.im = 0) →
+          μ
+              {ω |
+                P10.Two.answer (P10.Two.left E) (P10.Two.right E) T s (f ω) ∉
+                  P10.Game.win (P10.Two.pair (P10.Two.left E) (P10.Two.right E) z) r ε} ≤
+            p)
+  (correct : Prop) : ∃ ν, P10.Two.Component E realOnly p ν ∧ P10.Two.FiniteLaw ν
+P10.Two.finite_law_iff_rational {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε) :
+  (∃ ν, P10.Two.Minimizes ν ∧ P10.Two.FiniteLaw ↑ν) ↔
+    ∃ z, ↑z = Real.arccos (P10.Two.cutoff (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)) / Real.pi
+P10.Two.finite_mixture {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {ε : ℝ} {correct realOnly : Prop} {p : ENNReal}
+  (hn : 2 ≤ Fintype.card I) (h : ∀ (E : P10.Two.Edge I), ∃ ν, P10.Two.Component E realOnly p ν ∧ P10.Two.FiniteLaw ν) :
+  ∃ μ, P10.Two.FiniteLaw ↑μ ∧ ∀ A ∈ P10.Two.inputs I realOnly, ↑μ (P10.Game.bad A) ≤ P10.Two.pairRate I * p
+P10.Two.finite_strict_of_irrational {A X : Type} [MeasurableSpace X] [TopologicalSpace X] [BorelSpace X] [T2Space X]
+  [CompactSpace X] [HasOuterApproxClosed X] [Nonempty X] (B : A → Set X) (ho : ∀ (a : A), IsOpen (B a))
+  (hi : Irrational (P10.Game.value B).toReal) (s : Finset A) :
+  P10.Game.value (P10.Game.finiteGame B s) < P10.Game.value B
+P10.Two.finite_tests_strict {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε)
+  (hi : Irrational (Real.arccos (P10.Two.cutoff (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)) / Real.pi))
+  (s : Finset ↑(P10.Two.inputs I False)) :
+  P10.Game.value (P10.Game.finiteGame (P10.Two.game I r ε correct False) s) <
+    P10.Game.value (P10.Two.game I r ε correct False)
+P10.Two.grid_component {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε s : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hs : P10.Two.Size (ε * ↑q) ε s)
+  (hγ : ∃ z, ↑z = Real.arccos (P10.Two.cutoff (ε * ↑q) s) / Real.pi) (correct : Prop) (E : P10.Two.Edge I) :
+  ∃ ν, P10.Two.Component E False (1 - P10.Two.arcFraction (ε * ↑q) s) ν ∧ P10.Two.FiniteLaw ν
+P10.Two.irrational_phase {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε)
+  {μ : MeasureTheory.Measure (P10.Two.Plays I r ε correct)} [MeasureTheory.IsProbabilityMeasure μ]
+  (hμ : P10.Two.OptimalLaw μ (P10.Two.arcFraction (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)))
+  (hi : Irrational (Real.arccos (P10.Two.cutoff (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)) / Real.pi)) :
+  P10.Two.Diffuse μ
+P10.Two.minimizer_diffuse {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε)
+  (hi : Irrational (Real.arccos (P10.Two.cutoff (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)) / Real.pi))
+  {ν : MeasureTheory.ProbabilityMeasure (P10.Two.Plays I r ε correct)} (hν : P10.Two.Minimizes ν) : P10.Two.Diffuse ↑ν
+P10.Two.minimizer_exists {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (correct : Prop) : ∃ ν, P10.Two.Minimizes ν
+P10.Two.normalized_irrational {I : Type} [Fintype I] {γ : ℝ} (hn : 2 ≤ Fintype.card I) (hlo : 0 ≤ γ) (hhi : γ ≤ 1)
+  (hi : Irrational γ) : Irrational (P10.Two.pairRate I * (1 - ENNReal.ofReal γ)).toReal
+P10.Two.phase_value {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε) :
+  P10.Game.value (P10.Two.game I r ε correct False) =
+    P10.Two.pairRate I * (1 - P10.Two.arcFraction (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε))
+P10.Two.rational_minimizer {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hcontract : correct ∨ √(4 - (ε * ↑q) ^ 2) ≤ P10.Two.limit (ε * ↑q) ε)
+  (hγ : ∃ z, ↑z = Real.arccos (P10.Two.cutoff (ε * ↑q) (P10.Two.bestWeight (ε * ↑q) ε)) / Real.pi) :
+  ∃ ν, P10.Two.Minimizes ν ∧ P10.Two.FiniteLaw ↑ν
+P10.Two.three_diffuse {I : Type} [Fintype I] [DecidableEq I] {correct : Prop} (hn : Fintype.card I = 3)
+  {μ : MeasureTheory.Measure (P10.Two.Plays I 1 (1 / 2) correct)} [MeasureTheory.IsProbabilityMeasure μ]
+  (hμ : P10.Two.OptimalLaw μ (P10.Arc.portion (1 / 2))) : P10.Two.Diffuse μ
+P10.Two.three_finite_tests_strict {I : Type} [Fintype I] [DecidableEq I] (hn : Fintype.card I = 3) (correct : Prop)
+  (s : Finset ↑(P10.Two.inputs I False)) :
+  P10.Game.value (P10.Game.finiteGame (P10.Two.game I 1 (1 / 2) correct False) s) <
+    P10.Game.value (P10.Two.game I 1 (1 / 2) correct False)
+P10.Two.three_irrational {I : Type} [Fintype I] [DecidableEq I] (hn : Fintype.card I = 3) (correct : Prop) :
+  Irrational (P10.Game.value (P10.Two.game I 1 (1 / 2) correct False)).toReal
+P10.Two.three_minimizer_diffuse {I : Type} [Fintype I] [DecidableEq I] {correct : Prop} (hn : Fintype.card I = 3)
+  {ν : MeasureTheory.ProbabilityMeasure (P10.Two.Plays I 1 (1 / 2) correct)} (hν : P10.Two.Minimizes ν) :
+  P10.Two.Diffuse ↑ν
+P10.Two.three_value {I : Type} [Fintype I] [DecidableEq I] (hn : Fintype.card I = 3) (correct : Prop) :
+  P10.Game.value (P10.Two.game I 1 (1 / 2) correct False) = P10.Two.pairRate I * (1 - P10.Arc.portion (1 / 2))
+P10.Two.unrestricted_diffuse {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1)
+  {μ : MeasureTheory.Measure (P10.Two.Plays I r ε correct)} [MeasureTheory.IsProbabilityMeasure μ]
+  (hμ : P10.Two.OptimalLaw μ (P10.Arc.portion (ε * ↑q))) (hi : Irrational (P10.Arc.width (ε * ↑q) / Real.pi)) :
+  P10.Two.Diffuse μ
+P10.Mixed.miss_hidden {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} {p : P10.Global.Plan I k e} {E : P10.Two.Edge I}
+  (hm : P10.Mixed.omitted p E) (z : ℂ) :
+  P10.Global.Miss p (UpperUnreadMatrix.unorderedHits (P10.Two.pair (P10.Two.left E) (P10.Two.right E) z))
+P10.Mixed.count_unread {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (u : P10.Global.Plan I k e) :
+  P10.Mixed.missCount I k e ≤ (P10.Mixed.unread u).card
+P10.Mixed.count_omitted {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (u : P10.Global.Plan I k e) :
+  P10.Mixed.missCount I k e ≤ {E | P10.Mixed.omitted u E}.card
+P10.Mixed.missed_open {I : Type} [Fintype I] [DecidableEq I] {k e r : ℕ} {ε : ℝ} {correct : Prop} (E : P10.Two.Edge I) :
+  IsOpen (P10.Mixed.missed E)
+P10.Mixed.pair_cost_le {I : Type} [Fintype I] [DecidableEq I] {k e r : ℕ} {ε : ℝ} {correct realOnly : Prop}
+  (μ : MeasureTheory.ProbabilityMeasure (P10.Mixed.Plays I k e r ε correct)) (E : P10.Two.Edge I) {z : ℂ} (hz : ‖z‖ ≤ 1)
+  (hreal : realOnly → z.im = 0) :
+  ↑μ (P10.Game.bad (P10.Two.pair (P10.Two.left E) (P10.Two.right E) z)) ≤
+    ⨆ a, P10.Game.cost (P10.Mixed.game I k e r ε correct realOnly) μ a
+P10.Mixed.angular_open {I : Type} [Fintype I] [DecidableEq I] {k e r : ℕ} {ε : ℝ} {correct : Prop}
+  (E : P10.Two.Edge I) : IsOpen (P10.Mixed.angular E)
+P10.Mixed.least {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {ρ : ENNReal} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (correct realOnly total : Prop) :
+  IsLeast (P10.Mixed.bounds I k e r ε correct realOnly total ρ)
+    (ρ * P10.Game.value (P10.Mixed.game I k e r ε correct realOnly))
+P10.Mixed.expected_misses {I : Type} [Fintype I] [DecidableEq I] {k e r : ℕ} {ε : ℝ} {correct : Prop}
+  (μ : MeasureTheory.Measure (P10.Mixed.Plays I k e r ε correct)) [MeasureTheory.IsProbabilityMeasure μ] :
+  ↑(P10.Mixed.missCount I k e) ≤ ∑ E, μ (P10.Mixed.missed E)
+P10.Mixed.spread {I : Type} [Fintype I] [DecidableEq I] {k e r : ℕ} {ε : ℝ} {correct : Prop} {p b : ENNReal}
+  (hn : 2 ≤ Fintype.card I) (μ : MeasureTheory.Measure (P10.Mixed.Plays I k e r ε correct))
+  [MeasureTheory.IsProbabilityMeasure μ] (h : ∀ (E : P10.Two.Edge I), μ (P10.Mixed.missed E) * p ≤ b) :
+  P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * p) ≤ b
+P10.Mixed.sign_cover {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} {correct : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hE : ε * ↑q < 1) (E : P10.Two.Edge I) :
+  P10.Mixed.missed E ⊆
+    P10.Game.bad (P10.Two.pair (P10.Two.left E) (P10.Two.right E) 1) ∪
+      P10.Game.bad (P10.Two.pair (P10.Two.left E) (P10.Two.right E) (-1))
+P10.Mixed.real_lower {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hE : ε * ↑q < 1) (correct : Prop) :
+  P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * 2⁻¹) ≤ P10.Game.value (P10.Mixed.game I k e r ε correct True)
+P10.Mixed.complex_lower {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (h₀ : 0 ≤ ε * ↑q) (hE : ε * ↑q < 1) (correct : Prop) :
+  P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * (1 - P10.Arc.portion (ε * ↑q))) ≤
+    P10.Game.value (P10.Mixed.game I k e r ε correct False)
+P10.Mixed.clipped_lower {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE' : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hclip : P10.Two.limit (ε * ↑q) ε ≤ √(4 - (ε * ↑q) ^ 2)) :
+  P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * (1 - P10.Two.arcFraction (ε * ↑q) (P10.Two.limit (ε * ↑q) ε))) ≤
+    P10.Game.value (P10.Mixed.game I k e r ε True False)
+P10.Mixed.real_any {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} {correct total : Prop} {b ρ : ENNReal}
+  (hr : 1 ≤ r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hE : ε * ↑q < 1)
+  (hb : b ∈ P10.Mixed.bounds I k e r ε correct True total ρ) :
+  ρ * (P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * 2⁻¹)) ≤ b
+P10.Mixed.complex_any {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} {correct total : Prop}
+  {b ρ : ENNReal} (hr : 1 ≤ r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hE : ε * ↑q < 1)
+  (hb : b ∈ P10.Mixed.bounds I k e r ε correct False total ρ) :
+  ρ * (P10.Two.pairRate I * (↑(P10.Mixed.missCount I k e) * (1 - P10.Arc.portion (ε * ↑q)))) ≤ b
+P10.Mixed.clipped_any {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} {total : Prop} {b ρ : ENNReal}
+  (hr : 1 ≤ r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hE : ε * ↑q < 1)
+  (hmin : 1 ≤ 2 * (ε * ↑q) + ε) (hclip : P10.Two.limit (ε * ↑q) ε ≤ √(4 - (ε * ↑q) ^ 2))
+  (hb : b ∈ P10.Mixed.bounds I k e r ε True False total ρ) :
+  ρ *
+      (P10.Two.pairRate I *
+        (↑(P10.Mixed.missCount I k e) * (1 - P10.Two.arcFraction (ε * ↑q) (P10.Two.limit (ε * ↑q) ε)))) ≤
+    b
+P10.Mixed.miss_iff {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (u : P10.Global.Plan I k e) (H : P10.Zero.Mask I) :
+  P10.Global.Miss u H ↔ ∀ (E : P10.Two.Edge I), ↑E ∈ H → P10.Mixed.omitted u E
+P10.Mixed.mask_omitted {I : Type} [Fintype I] [DecidableEq I] (E F : P10.Two.Edge I) :
+  P10.Mixed.omitted (P10.Two.mask E) F ↔ F = E
+P10.Mixed.plan_omits_one {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (h : 1 ≤ P10.Mixed.missCount I k e)
+  (u : P10.Global.Plan I k e) : ∃ E, ∀ (H : P10.Zero.Mask I), P10.Global.Miss (P10.Two.mask E) H → P10.Global.Miss u H
+P10.Mixed.target_one {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (h : P10.Mixed.missCount I k e = 1)
+  (E : P10.Two.Edge I) : ∃ u, ∀ (H : P10.Zero.Mask I), P10.Global.Miss u H → P10.Global.Miss (P10.Two.mask E) H
+P10.Mixed.simulate {I : Type} [Fintype I] [DecidableEq I] {k e k' e' : ℕ}
+  (h : ∀ (u : P10.Global.Plan I k e), ∃ v, ∀ (H : P10.Zero.Mask I), P10.Global.Miss v H → P10.Global.Miss u H) (r : ℕ)
+  (ε : ℝ) (correct realOnly : Prop) :
+  P10.Game.value (P10.Mixed.game I k' e' r ε correct realOnly) ≤
+    P10.Game.value (P10.Mixed.game I k e r ε correct realOnly)
+P10.Mixed.value_one {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (h : P10.Mixed.missCount I k e = 1) (r : ℕ) (ε : ℝ)
+  (correct realOnly : Prop) :
+  P10.Game.value (P10.Mixed.game I k e r ε correct realOnly) = P10.Game.value (P10.Two.game I r ε correct realOnly)
+P10.Mixed.least_one {I : Type} [Fintype I] [DecidableEq I] {k e r q : ℕ} {ε : ℝ} {ρ : ENNReal}
+  (h : P10.Mixed.missCount I k e = 1) (hr : 1 ≤ r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1)
+  (correct realOnly total : Prop) :
+  IsLeast (P10.Mixed.bounds I k e r ε correct realOnly total ρ)
+    (ρ * P10.Game.value (P10.Two.game I r ε correct realOnly))
+P10.Mixed.phase_guess {I : Type} [Fintype I] [DecidableEq I] {T : Finset I} {r q : ℕ} {ε s : ℝ} {realOnly : Prop}
+  {p : ENNReal} {Ω : Type} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+  (μ : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure μ] (E : P10.Two.Edge I) (hi : P10.Two.left E ∉ T)
+  (hj : P10.Two.right E ∉ T) (hr : T.card + 1 = r) (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε)
+  (hs : P10.Two.Size (ε * ↑q) ε s) (f : Ω → ℂ) (hf : Continuous f) (hu : ∀ (ω : Ω), ‖f ω‖ = 1)
+  (hp :
+    ∀ (z : ℂ),
+      ‖z‖ ≤ 1 →
+        (realOnly → z.im = 0) →
+          μ
+              {ω |
+                P10.Two.answer (P10.Two.left E) (P10.Two.right E) T s (f ω) ∉
+                  P10.Game.win (P10.Two.pair (P10.Two.left E) (P10.Two.right E) z) r ε} ≤
+            p) :
+  P10.Mixed.Guess E r ε realOnly p
+P10.Mixed.wide_guess {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {realOnly : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : 1 ≤ ε * ↑q) (E : P10.Two.Edge I) :
+  P10.Mixed.Guess E r ε realOnly 0
+P10.Mixed.real_guess {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hs : 1 ≤ 2 * (ε * ↑q) + ε) (E : P10.Two.Edge I) :
+  P10.Mixed.Guess E r ε True 2⁻¹
+P10.Mixed.complex_guess {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE : ε * ↑q < 1) (hs : √(4 - (ε * ↑q) ^ 2) ≤ 1 + ε * ↑q + ε)
+  (E : P10.Two.Edge I) : P10.Mixed.Guess E r ε False (1 - P10.Arc.portion (ε * ↑q))
+P10.Mixed.clipped_guess {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hE' : ε * ↑q < 1) (hmin : 1 ≤ 2 * (ε * ↑q) + ε)
+  (hclip : P10.Two.limit (ε * ↑q) ε ≤ √(4 - (ε * ↑q) ^ 2)) (E : P10.Two.Edge I) :
+  P10.Mixed.Guess E r ε False (1 - P10.Two.arcFraction (ε * ↑q) (P10.Two.limit (ε * ↑q) ε))
+P10.Mixed.strict_guess {I : Type} [Fintype I] [DecidableEq I] {r q : ℕ} {ε : ℝ} {realOnly : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + q + 1) (hε : 0 ≤ ε) (hR : realOnly → 1 ≤ 2 * (ε * ↑q) + ε)
+  (hC : ¬realOnly → 0 < q ∧ 1 < 2 * (ε * ↑q) + ε) :
+  ∃ p < 1,
+    ∀ (E : P10.Two.Edge I),
+      ∃ ν,
+        MeasureTheory.IsProbabilityMeasure ν ∧
+          ∀ (z : ℂ),
+            ‖z‖ ≤ 1 →
+              (realOnly → z.im = 0) →
+                ν {b | ↑b ∉ P10.Game.win (P10.Two.pair (P10.Two.left E) (P10.Two.right E) z) r ε} ≤ p
+P10.PairCost.revealed_le {I : Type} [Fintype I] [DecidableEq I] {b : ℕ} (ts : AdaptiveCapture.Trace I)
+  (hc : AdaptiveBudget.columnCalls ts ≤ 0) (he : AdaptiveBudget.entryCalls ts ≤ b) : (P10.PairCost.revealed ts).card ≤ b
+P10.PairCost.replace_trace {I : Type} [Fintype I] [DecidableEq I] {b : ℕ} (ts : AdaptiveCapture.Trace I)
+  (ht : (P10.PairCost.revealed ts).card ≤ b) :
+  ∃ u, ∀ (H : P10.Zero.Mask I), P10.Global.Miss u H → P10.Global.Miss (P10.PairCost.recorded ts) H
+P10.PairCost.entries_suffice {I : Type} [Fintype I] [DecidableEq I] {b r : ℕ} {ε : ℝ} {realOnly : Prop} {ρ : ENNReal} :
+  P10.Mixed.bounds I 0 b r ε True realOnly True ρ ⊆ P10.PairCost.attainable I b r ε realOnly ρ
+P10.PairCost.charged_action {I Ω : Type} [Fintype I] [DecidableEq I] {b r : ℕ} {ε : ℝ}
+  (hd : P10.Game.Simplex (P10.Two.uniform I)) (he : 0 ≤ ε) {step : AdaptiveController.Controller Ω I}
+  (hs : P10.PairCost.Hard (P10.Two.uniform I) step b r) (ω : Ω)
+  (hi : ω ∈ P10.Game.issues (P10.Two.uniform I) step r ε True) :
+  ∃ p, ∀ (A : Matrix I I ℂ), P10.Zero.Input (P10.Two.uniform I) A → p ∈ P10.Game.bad A → ω ∈ P10.Game.fails step r ε A
+P10.PairCost.charged_least {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {ρ : ENNReal} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (realOnly : Prop) (b : ℕ) :
+  IsLeast (P10.PairCost.attainable I b r ε realOnly ρ) (ρ * P10.Game.value (P10.Mixed.game I 0 b r ε True realOnly))
+P10.PairCost.window_exact {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {realOnly : Prop} {ρ : ENNReal}
+  (hr : 1 ≤ r) (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (b : ℕ)
+  (hR : realOnly → ε < 1 / (2 * ↑m + 1)) (hC : ¬realOnly → ε ≤ 1 / (2 * ↑m + 1) ∨ m = 0) :
+  IsLeast (P10.PairCost.attainable I b r ε realOnly ρ) (ρ * (P10.Two.pairRate I * ↑((Fintype.card I).choose 2 - b)))
+P10.PairCost.required_le (M : ℕ) {ρ v : ℝ} (hρ : 0 < ρ) (hv : 0 ≤ v) : P10.PairCost.required M ρ v ≤ M
+P10.PairCost.zero_risk (M : ℕ) (ρ : ℝ) : P10.PairCost.required M ρ 0 = M
+P10.PairCost.free_risk (M : ℕ) {ρ v : ℝ} (hρ : 0 < ρ) (hv : ρ ≤ v) : P10.PairCost.required M ρ v = 0
+P10.PairCost.invert {M : ℕ} {ρ v : ℝ} (hM : 0 < M) (hρ : 0 < ρ) (hv : 0 ≤ v) (b : ℕ) :
+  ENNReal.ofReal ρ * ((↑M)⁻¹ * ↑(M - b)) ≤ ENNReal.ofReal v ↔ P10.PairCost.required M ρ v ≤ b
+P10.PairCost.prescribed {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {realOnly : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) {ρ v : ℝ} (hp : 0 < ρ) (hρ : ρ ≤ 1) (hv : 0 ≤ v)
+  (hR : realOnly → ε < 1 / (2 * ↑m + 1)) (hC : ¬realOnly → ε ≤ 1 / (2 * ↑m + 1) ∨ m = 0) :
+  IsLeast {b | ∃ x ∈ P10.PairCost.attainable I b r ε realOnly (ENNReal.ofReal ρ), x ≤ ENNReal.ofReal v}
+    (P10.PairCost.required ((Fintype.card I).choose 2) ρ v)
+P10.Window.baseline {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (realOnly : Prop) :
+  P10.Game.value (P10.Mixed.game I k e r ε True realOnly) ≤ P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e)
+P10.Window.common_exact {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {ρ : ENNReal} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hs : ε < 1 / (2 * ↑m + 1)) (realOnly total : Prop) :
+  IsLeast (P10.Mixed.bounds I k e r ε True realOnly total ρ) (ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e)))
+P10.Window.common_lower {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hs : 2 * (ε * ↑m) + ε < 1) (realOnly : Prop) :
+  P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e) ≤ P10.Game.value (P10.Mixed.game I k e r ε True realOnly)
+P10.Window.complex_exact {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {ρ : ENNReal} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hs : ε ≤ 1 / (2 * ↑m + 1) ∨ m = 0) (total : Prop) :
+  IsLeast (P10.Mixed.bounds I k e r ε True False total ρ) (ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e)))
+P10.Window.complex_iff {I : Type} [Fintype I] [DecidableEq I] {k e r m : ℕ} {ε : ℝ} {ρ : ENNReal} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hρ' : 0 < ρ) (total : Prop)
+  (hpos : 0 < P10.Mixed.missCount I k e) (hpart : P10.Mixed.missCount I k e < (Fintype.card I).choose 2) :
+  IsLeast (P10.Mixed.bounds I k e r ε True False total ρ) (ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e))) ↔
+    ε ≤ 1 / (2 * ↑m + 1) ∨ m = 0
+P10.Window.complex_lower {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hs : 2 * (ε * ↑m) + ε ≤ 1 ∨ m = 0) :
+  P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e) ≤ P10.Game.value (P10.Mixed.game I k e r ε True False)
+P10.Window.envelope_bound {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (hn : 2 ≤ Fintype.card I)
+  (P : P10.Two.Edge I → P10.Two.Edge I → P10.Global.Plan I k e)
+  (hP : ∀ (E F : P10.Two.Edge I), (P10.Mixed.unread (P E F)).card = P10.Mixed.missCount I k e) (E : P10.Two.Edge I) :
+  ∑ j, P10.Window.envelope P E j ≤
+    ↑(Fintype.card (P10.Window.Slot I)) * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e))
+P10.Window.incompatible {I : Type} [Fintype I] [DecidableEq I] {i j : I} {r m : ℕ} {B : Matrix I I ℂ} {ε : ℝ}
+  (hij : i ≠ j) (hr : 1 ≤ r) (hn : Fintype.card I = r + m + 1) (hb : B.rank ≤ r)
+  (hwin : B ∈ P10.Game.win (Capture.TraceNormBridge.diagR (P10.Two.uniform I)) r ε) (hs : 2 * (ε * ↑m) + ε < 1) {z : ℂ}
+  (hz : ‖z‖ = 1) : B ∉ P10.Game.win (P10.Two.pair i j z) r ε
+P10.Window.joint_trace {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {B : Matrix I I ℂ} (A : Matrix I I ℂ)
+  (hA : A.trace.re = ↑(Fintype.card I)) (hb : B.rank ≤ r) :
+  2 * (↑(Fintype.card I) - ↑r) ≤ Capture.TraceNormBridge.traceNorm (1 - B) + Capture.TraceNormBridge.traceNorm (A - B)
+P10.Window.missed_relabel {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (p : P10.Global.Plan I k e)
+  (σ : Equiv.Perm I) {A : Matrix I I ℂ} {i j : I} (hij : i ≠ j) (hne : A i j ≠ 0)
+  (hm : P10.Global.Miss (P10.Window.relabel p σ) (UpperUnreadMatrix.unorderedHits A)) : {σ i, σ j} ∈ P10.Mixed.unread p
+P10.Window.optimal_plan (I : Type) [Fintype I] [DecidableEq I] (k e : ℕ) :
+  ∃ p, (P10.Mixed.unread p).card = P10.Mixed.missCount I k e
+P10.Window.other_pair {I : Type} [Fintype I] [DecidableEq I] {A : Matrix I I ℂ}
+  (hA : P10.Zero.Input (P10.Two.uniform I) A) (E : P10.Two.Edge I)
+  (hm : ¬P10.Global.Miss (P10.Two.mask E) (UpperUnreadMatrix.unorderedHits A)) :
+  ∃ F, F ≠ E ∧ ∃ i j, i ≠ j ∧ A i j ≠ 0 ∧ ↑F = {i, j}
+P10.Window.pair_obstruction {I : Type} [Fintype I] [DecidableEq I] {i j : I} {r m : ℕ} {B : Matrix I I ℂ} (hij : i ≠ j)
+  (hn : Fintype.card I = r + m + 1) (hb : B.rank ≤ r) (z : ℂ) :
+  P10.Two.level I * (2 * (↑m + 1)) ≤
+    Capture.TraceNormBridge.traceNorm (Capture.TraceNormBridge.diagR (P10.Two.uniform I) - B) +
+      Capture.TraceNormBridge.traceNorm (P10.Two.pair i j z - B)
+P10.Window.prescribed_columns {I : Type} [Fintype I] [DecidableEq I] {k : ℕ} (E F : P10.Two.Edge I)
+  (hk : k ≤ (↑E)ᶜ.card) : ∃ C ⊆ (↑E)ᶜ, C.card = k ∧ (0 < k → F ≠ E → ¬↑F ⊆ Cᶜ)
+P10.Window.prescribed_entries {I : Type} [Fintype I] [DecidableEq I] {e : ℕ} (D : Finset (Finset I))
+  (E F : P10.Two.Edge I) (hE : ↑E ∈ D) (he : e < D.card) :
+  ∃ S ⊆ D, S.card = e ∧ ↑E ∉ S ∧ (0 < e → F ≠ E → ↑F ∈ D → ↑F ∈ S)
+P10.Window.real_iff {I : Type} [Fintype I] [DecidableEq I] {k e r m : ℕ} {ε : ℝ} {ρ : ENNReal} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hρ' : 0 < ρ) (total : Prop)
+  (hpos : 0 < P10.Mixed.missCount I k e) (hpart : P10.Mixed.missCount I k e < (Fintype.card I).choose 2) :
+  IsLeast (P10.Mixed.bounds I k e r ε True True total ρ) (ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e))) ↔
+    ε < 1 / (2 * ↑m + 1)
+P10.Window.saved_term {J : Type} [Fintype J] {p : ENNReal} (hp : p < 1) {f g : J → ENNReal} (h : ∀ (i : J), f i ≤ g i)
+  (a : J) (hf : f a ≤ p) (hg : g a = 1) : ∑ i, f i + (1 - p) ≤ ∑ i, g i
+P10.Window.separating_plan {I : Type} [Fintype I] [DecidableEq I] {k e : ℕ} (hpos : 0 < P10.Mixed.missCount I k e)
+  (hpart : P10.Mixed.missCount I k e < (Fintype.card I).choose 2) (E F : P10.Two.Edge I) :
+  ∃ p,
+    (P10.Mixed.unread p).card = P10.Mixed.missCount I k e ∧ ↑E ∈ P10.Mixed.unread p ∧ (F ≠ E → ↑F ∉ P10.Mixed.unread p)
+P10.Window.strict_average {J X W : Type} [Fintype J] [Nonempty J] [MeasurableSpace X] [Nonempty W] (bad : W → Set X)
+  (hm : ∀ (w : W), MeasurableSet (bad w)) (ν : J → MeasureTheory.Measure X)
+  (hν : ∀ (j : J), MeasureTheory.IsProbabilityMeasure (ν j)) {p b : ENNReal} (hp : p < 1) (hb : b ≠ ⊤)
+  (h :
+    ∀ (w : W),
+      ∃ g, ∑ j, g j ≤ ↑(Fintype.card J) * b ∧ (∀ (j : J), (ν j) (bad w) ≤ g j) ∧ ∃ j, (ν j) (bad w) ≤ p ∧ g j = 1) :
+  P10.Game.value bad < b
+P10.Window.strict_game {I : Type} [Fintype I] [DecidableEq I] {k e r m : ℕ} {ε : ℝ} {realOnly : Prop} (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hR : realOnly → 1 ≤ 2 * (ε * ↑m) + ε)
+  (hC : ¬realOnly → 0 < m ∧ 1 < 2 * (ε * ↑m) + ε) (hpos : 0 < P10.Mixed.missCount I k e)
+  (hpart : P10.Mixed.missCount I k e < (Fintype.card I).choose 2) :
+  P10.Game.value (P10.Mixed.game I k e r ε True realOnly) < P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e)
+P10.Window.strict_service {I : Type} [Fintype I] [DecidableEq I] {k e r m : ℕ} {ε : ℝ} {realOnly : Prop} {ρ : ENNReal}
+  (hr : 1 ≤ r) (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (hρ' : 0 < ρ) (total : Prop)
+  (hR : realOnly → 1 ≤ 2 * (ε * ↑m) + ε) (hC : ¬realOnly → 0 < m ∧ 1 < 2 * (ε * ↑m) + ε)
+  (hpos : 0 < P10.Mixed.missCount I k e) (hpart : P10.Mixed.missCount I k e < (Fintype.card I).choose 2) :
+  ∃ b,
+    IsLeast (P10.Mixed.bounds I k e r ε True realOnly total ρ) b ∧
+      b < ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e))
+P10.Window.support_or_zero {I : Type} [Fintype I] [DecidableEq I] (hn : 2 ≤ Fintype.card I) {A : Matrix I I ℂ}
+  (hA : P10.Zero.Input (P10.Two.uniform I) A) :
+  ∃ E, A = Capture.TraceNormBridge.diagR (P10.Two.uniform I) ∨ ∃ i j, i ≠ j ∧ A i j ≠ 0 ∧ ↑E = {i, j}
+P10.Window.symmetric_bound {I : Type} [Fintype I] [DecidableEq I] (hn : 2 ≤ Fintype.card I) (U : Finset (Finset I))
+  (E : P10.Two.Edge I) : ∑ σ, P10.Window.marker U E σ ≤ P10.Two.pairRate I * (↑(Fintype.card (Equiv.Perm I)) * ↑U.card)
+P10.Window.symmetric_sum {I : Type} [Fintype I] [DecidableEq I] (U : Finset (Finset I)) (E F : P10.Two.Edge I) :
+  ∑ σ, P10.Window.marker U E σ = ∑ σ, P10.Window.marker U F σ
+P10.Window.transitive_edges {I : Type} [Fintype I] [DecidableEq I] (E F : P10.Two.Edge I) : ∃ τ, Finset.image ⇑τ ↑F = ↑E
+P10.Window.unique_phase {I : Type} [Fintype I] [DecidableEq I] {i j : I} {r m : ℕ} {B : Matrix I I ℂ} {ε : ℝ}
+  (hij : i ≠ j) (hr : 1 ≤ r) (hn : Fintype.card I = r + m + 1) (hb : B.rank ≤ r)
+  (hwin : B ∈ P10.Game.win (Capture.TraceNormBridge.diagR (P10.Two.uniform I)) r ε) (hε : 0 ≤ ε)
+  (hs : 2 * (ε * ↑m) + ε ≤ 1 ∨ m = 0) {z w : ℂ} (hz : ‖z‖ = 1) (hw : ‖w‖ = 1)
+  (hz' : B ∈ P10.Game.win (P10.Two.pair i j z) r ε) (hw' : B ∈ P10.Game.win (P10.Two.pair i j w) r ε) : z = w
+P10.Window.universal_upper {I : Type} [Fintype I] [DecidableEq I] {r m : ℕ} {ε : ℝ} {ρ : ENNReal} (k e : ℕ) (hr : 1 ≤ r)
+  (hn : Fintype.card I = r + m + 1) (hε : 0 ≤ ε) (hρ : ρ ≤ 1) (realOnly total : Prop) :
+  ∃ b,
+    IsLeast (P10.Mixed.bounds I k e r ε True realOnly total ρ) b ∧
+      b ≤ ρ * (P10.Two.pairRate I * ↑(P10.Mixed.missCount I k e))
+'P10.Arc.complementary_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Arc.equalLaw_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Arc.grid_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Arc.null_of_irrational_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Arc.rational_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.Diffuse.countable_null' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.best_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.diffuse_of_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.diffuse_of_null' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.finite_component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.finite_law_iff_rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.finite_mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.finite_strict_of_irrational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.finite_tests_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.grid_component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.irrational_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.minimizer_diffuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.minimizer_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.normalized_irrational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.phase_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.rational_minimizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.three_diffuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.three_finite_tests_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.three_irrational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.three_minimizer_diffuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.three_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Two.unrestricted_diffuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.miss_hidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.count_unread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.count_omitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.missed_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.pair_cost_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.angular_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.expected_misses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.sign_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.real_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.complex_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.clipped_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.real_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.complex_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.clipped_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.miss_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.mask_omitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.plan_omits_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.target_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.simulate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.value_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.least_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.phase_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.wide_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.real_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.complex_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.clipped_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Mixed.strict_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.revealed_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.replace_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.entries_suffice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.charged_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.charged_least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.window_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.required_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.zero_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.free_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.invert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.PairCost.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.common_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.common_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.complex_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.complex_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.complex_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.envelope_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.incompatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.joint_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.missed_relabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.optimal_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.other_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.pair_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.prescribed_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.prescribed_entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.real_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.saved_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.separating_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.strict_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.strict_game' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.strict_service' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.support_or_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.symmetric_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.symmetric_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.transitive_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.unique_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'P10.Window.universal_upper' depends on axioms: [propext, Classical.choice, Quot.sound]

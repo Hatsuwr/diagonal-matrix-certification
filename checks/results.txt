@@ -1,0 +1,42 @@
+=== bipartite-correlation.py ===
+2156 exact cone comparisons, 12 path-potential checks and 51 odd paths
+=== direct-games.py ===
+SciPy 1.17.0 direct finite signed interval games = 240
+Each optimum agrees with the cover formula within 1e-9 on the test grid.
+=== extension-check.py ===
+10 real  Exact rational interval checks on 2289 segments and 1353 risk comparisons.
+10 complex  Clipped-branch mixture checked at 460863 parameter/amplitude combinations.
+10  Both examples below the correct-reference risk of 1/3 checked.
+=== finite-actions.py ===
+10  arc-weight LPs 1682 complete grid optima 87 risks at 14,15,39 1/3 12/37 4/13
+=== interval-covers.py ===
+10. Symmetric five-point systems with a correct reference answer = 504 unreachable = 15 finite covers = 489 two-center minimum = 196
+10. Corank one, d=(1,1,3)/5, epsilon=3/2, rho=1. Real C = 1/4 complex C and I = 1/3
+10. Rotation, folding and fourth-order bound on three-vertex paths, numerical tests = 2000
+=== known-block.py ===
+Top sums on the path: 0 6 8 8 8
+Supported-output comparisons on finite Gram witnesses: 336
+=== matrix-examples.py ===
+Example 9    column 2/5    entry 3/4    column plus entry 0
+Section 4    minimum threshold 16/25    risk 1/3
+Example 1    detector 1/3
+Exact risk comparisons 8262    cost comparisons 1224
+PASS
+=== optimal-phases.py ===
+Phase laws on finite grids 51336 block decisions 800
+=== radial.py ===
+grid game [102634554, 102634555] / 10^10
+full game [102634554, 120844173] / 10^10
+normalized risk [3319960072, 3321968376] / 10^10
+=== small-entries.py ===
+Example: true supported error = target = 3/5 while the global normalization would give 1
+Real and complex top-sum comparisons against uncapped chain optima: 5040
+Complete-graph equality examples: 891
+Exact failures of rank-capped loading: 128 rational parameters and one planar control.
+=== window.py ===
+159 mask patterns through n = 7, all permutations
+385 feasible pattern/rank combinations with the required clique
+354 exact cost inversions
+32238 conditional pair bounds through n = 7
+Five-coordinate example, six exposed pairs, risk 2/5
+All checks passed.

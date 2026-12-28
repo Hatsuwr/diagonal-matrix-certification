@@ -1,0 +1,1693 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amsthm,amssymb,booktabs,microtype}
+\usepackage{tikz}
+\usepackage[margin=0.97in,headheight=14pt]{geometry}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{163B55}
+\definecolor{sea}{HTML}{00675D}
+\definecolor{rust}{HTML}{993D14}
+\definecolor{pale}{HTML}{EBF4F3}
+\hypersetup{pdftitle={Minimax risk for low-rank matrix certification under a diagonal response requirement},pdfauthor={David LaPierre},pdfsubject={Numerical linear algebra and query complexity},
+ colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea}
+\makeatletter
+\def\ps@articlehead{%
+ \def\@oddhead{\color{ink}\small\itshape Certification under a diagonal response requirement\hfil\normalfont\small David LaPierre}%
+ \let\@evenhead\@oddhead
+ \def\@oddfoot{\hfil\small\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{articlehead}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\allowdisplaybreaks[1]
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\risk}{\mathcal R}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\Prob}{\mathcal P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\mask}{\mathcal M}
+\newcommand{\inputs}{\mathcal S}
+\newcommand{\val}{\mathcal V}
+\title{\vspace{-1.7em}\color{ink}Minimax risk for low-rank matrix certification\\under a diagonal response requirement}
+\author{David LaPierre\\[-2pt]\small ORCID \href{https://orcid.org/0009-0008-7307-922X}{0009-0008-7307-922X}}
+\date{\normalsize 28 December 2026\enspace\textperiodcentered\enspace\href{https://github.com/Hatsuwr/diagonal-matrix-certification/releases/tag/v1.0.0}{Code and selected Lean proofs}\enspace\textperiodcentered\enspace\href{https://github.com/Hatsuwr/approximation-and-recovery}{Series overview}}
+\begin{document}
+\maketitle
+\begin{abstract}
+
+A procedure knows the diagonal of a positive semidefinite matrix of order $n$, can read columns and entries, and may abstain. We minimize the worst probability of issuing an answer that fails a relative nuclear-norm test. Requiring a response only on the diagonal reference reduces adaptive queries to an attained game on observation sets and bounded outputs. For a uniform diagonal, equal target and output ranks $r<n$ and correct response rate $\rho$ at the reference, the optimal risk equals $\rho$ times the smallest fraction of pairs left unread whenever $\varepsilon<1/(2(n-r)-1)$. We determine exactly when this formula ceases to hold under partial observation, including the different real and complex endpoints. For unequal diagonals we compute the risk of a uniform sampling rule and establish matching relative asymptotics in a diffuse regime. With one pair unread the real problem reduces to interval covers. With two unread columns and uniform diagonal we characterize optimal risk under both response requirements. Complex answers lead to a phase law on the circle or, at low tolerance under issuance alone, a scalar game with a sharp small-tolerance asymptotic.
+
+\end{abstract}
+
+\part*{I\quad Foundations and adaptivity}
+
+\section{What can be certified from a diagonal?}\label{sec:problem}
+
+Suppose we know the diagonal of a positive semidefinite matrix and read a few columns. If every observed off-diagonal entry is zero, the matrix might be diagonal. It might also contain a large rank-one block among the unread coordinates. The block can sharply reduce the optimal low-rank error while leaving the observations unchanged. When is it safe to issue an approximation?
+
+We allow the procedure to abstain. To rule out permanent abstention, we require a given response rate on the diagonal matrix with the specified diagonal. This simple requirement leaves room for two different strategies. One can report only verified diagonal entries or use the observations to take a calculated risk on the missing block. They differ already on three coordinates.
+
+\begin{example}\label{ex:three}
+On three coordinates with equal diagonal entries, read one column, return a matrix of rank at most one, and allow \(3/2\) times the best rank-one error in nuclear norm. Require a correct answer with probability one on the diagonal reference. Choosing the column uniformly, abstaining on any observed correlation and otherwise returning the observed diagonal atom gives worst failure probability \(1/3\). The optimal risk over all procedures is
+\[
+  \frac16\quad\text{for real inputs},\qquad
+  \frac{1-\arcsin(1/4)/\pi}{3}\quad\text{for complex inputs}.
+\]
+Both problems allow complex outputs. The distinction is between guessing a sign and covering an arc of phases. Section~\ref{sec:pair} proves both values.
+\end{example}
+
+\paragraph{Model.}
+Let \(d_i\ge0\), \(\sum_{i=1}^n d_i=1\), and \(D=\diag(d)\). The unknown matrix \(A\succeq0\) has this diagonal and is real symmetric or complex Hermitian. The normalization costs nothing for positive trace, and trace zero forces the zero matrix. Write
+\[
+ K_j(A)=\sum_{i=1}^j\lambda_i^\downarrow(A),\qquad
+ \tau_j(A)=1-K_j(A),\qquad S_j=\sum_{i=1}^j d_i^\downarrow,
+\]
+with empty sums zero. Fix a benchmark rank \(1\le r\le n\), an output cap \(0\le\ell\le n\) and a tolerance \(\eps\ge0\).
+
+A procedure reads up to \(k\) full columns and \(e\) individual entries, in any adaptive order, where \(k,e\) are nonnegative integers. A repeated query or a query of a known coordinate still costs one query of the appropriate type. Observations are exact. On issuing, it returns a complex matrix \(B\) of rank at most \(\ell\), with no symmetry or positivity requirement. For a procedure \(\mathcal A\) its risk is
+\begin{equation}\label{eq:risk}
+ \risk(\mathcal A)=\sup_A\Pr\bigl\{\text{issue }B\ \text{and}\
+              \norm{A-B}_*>(1+\eps)\tau_r(A)\bigr\},
+\end{equation}
+where \(\norm{\cdot}_*\) is the sum of singular values. The input is fixed before the random tape is drawn. Equality at the target counts as success. The probability in \eqref{eq:risk} is joint, so abstention incurs no loss.
+
+For \(0<\rho\le1\), impose one of two contracts on the input \(D\).
+\begin{description}
+\item[(I)] Issue with probability at least \(\rho\).
+\item[(C)] Issue a correct answer with probability at least \(\rho\).
+\end{description}
+A contract always refers to \(D\), even if a restricted adversary omits it. Denote the infimum of \eqref{eq:risk} over procedures satisfying the chosen contract by \(\val\). When \(\rho=0\), abstention gives zero throughout.
+
+We allow any probability space of tapes. With a tape fixed, the procedure is deterministic given the observed history. In the weakest model we require adherence to the query and rank budgets on finite issuing runs on \(D\), measurability of the selected contract event and measurability of failure separately for each input. A nonterminating run never issues. Our upper bounds use procedures that terminate and satisfy every budget on every input, with measurable terminal observations and outputs. The values are the same under either convention.
+
+\paragraph{Optimal error and feasibility.}
+If \(Q\) projects onto the range of \(B\), trace-norm duality gives
+\begin{equation}\label{eq:projection}
+  \norm{A-B}_*\ \ge\ \operatorname{Re}\tr((I-Q)(A-B))=1-\tr(QA).
+\end{equation}
+A projector of rank at most \(j\) captures at most \(K_j(A)\). In an eigenbasis its diagonal entries lie in \([0,1]\) and sum to at most \(j\). Spectral truncation attains the complementary error \(\tau_j(A)\). Thus (C) is feasible precisely when
+\begin{equation}\label{eq:beta}
+  1-S_\ell\le (1+\eps)(1-S_r)
+      \quad\Longleftrightarrow\quad S_r\le\beta,
+  \qquad \beta=\frac{\eps+S_\ell}{1+\eps}.
+\end{equation}
+If this fails and the input family includes \(D\), (I) has value \(\rho\). Every issuance on \(D\) fails, and issuing zero with probability \(\rho\) suffices.
+
+\paragraph{Context and results.}
+Hidden disjoint cliques already appear in the Frobenius-norm query lower bound of Musco and Woodruff \cite{sublinear}. Bakshi, Chepurko and Woodruff \cite{bakshi} study sample-efficient robust approximation in that norm. Randomly pivoted Cholesky gives spectral-tail guarantees for a particular column algorithm \cite{rpc,epperly}. Liu and Qu \cite{liuqu} use matrix--vector products to validate candidate approximations under relative squared Frobenius and mean-square output criteria. Here the benchmark is a relative nuclear-norm test under a response constraint at one reference input. It allows an exact comparison between unrestricted strategies and rules that issue only observed atoms.
+
+Part I isolates the effect of the response requirement. Section~\ref{sec:compact} eliminates adaptivity on the reference path. Section~\ref{sec:zero} gives a finite game at zero tolerance, then Section~\ref{sec:threshold} locates the exact interval on which the unread fraction determines risk for a uniform diagonal. Part II studies one uniform detector, its query cost and a regime in which no procedure can improve its risk by a fixed fraction. Part III determines how a guess can beat detection. Section~\ref{sec:onehidden} covers a single unread pair with arbitrary weights. Sections~\ref{sec:pair} and~\ref{sec:issue} compare the two response requirements with two unread columns and uniform weights. The comparison includes the structure of optimal answers, finite randomization and a transfer to probability laws on the circle.
+
+\paragraph{Using a one-run pivot guarantee.}
+Suppose $0<\eps\le1$ and $0<\delta<1$. Let $b\le n$ be a sufficient fixed pivot count for one-run failure probability at most $\delta$ in \cite[Theorem~2]{lpPivot}, capped at $n$. When $k,\ell\ge b$, these counts give bounds on the two optimal joint risks in our model without individual entry queries. They satisfy
+\[
+   \val_{\rm I}\le\rho\delta,\qquad
+   \val_{\rm C}\le \rho\min\{1,\delta/(1-\delta)\}.
+\]
+Indeed each pivot needs at most one column, since the known diagonal and previous columns determine the residual diagonal. The output rank is at most $b$ and its residual is positive semidefinite, so the nuclear error is the trace. Under (I) run this rule with probability $\rho$. Under (C) use the same thinning, but draw the pivot tape from its law conditional on success on $D$. That event has probability at least $1-\delta$ and depends only on known data and the tape. For every fixed $A$, intersecting its failure event with this event has probability at most $\delta$ under the original law. Division by the conditioning probability proves the claim. The conditional tape can be generated offline by replaying independent tapes on $D$ until success. The pivot indices themselves must still follow the actual replies.
+
+The full-information bounds in \cite{lpColumns} ask how well even the best column subset can do on a known matrix. A lower bound against all such Nystr\"om outputs does not by itself cover arbitrary rank-capped answers with abstention. Our reference requirement also differs from requiring correct answers on every input of rank at most $r$ \cite{lpCoverage}. In Example~\ref{ex:three} the latter requirement permits zero risk. Read a positive pivot column and issue its rank-one reconstruction only if the residual diagonal vanishes. This serves every rank-one input but declines on the diagonal reference. If both requirements are imposed, exact rank-one service can be added without raising either diagonal risk (in particular $1/6$ over the reals). The joint service theorem in \cite[Section~4]{lpCoverage} proves this for the example and gives a general sufficient condition.
+
+\section{An attained game on masks and outputs}\label{sec:compact}
+
+For this section alone let the adversary range over any nonempty family \(\inputs\) of completions of \(d\). Write \(H(A)=\{ij:i<j,\ A_{ij}\ne0\}\) for its unordered off-diagonal support. A query list exposes a \emph{mask} of unordered off-diagonal pairs. A full column exposes all pairs incident to its index. Let \(\mask\) be the finite set of masks attainable under the budgets and fix one legal list per mask.
+
+An action is a pair \((M,B)\), \(M\in\mask\), with
+\[
+ \rank B\le\ell,\qquad \norm B_*\le2+\eps,\qquad
+ \norm{D-B}_*\le (1+\eps)\tau_r(D)\quad\text{if (C) is imposed}.
+\]
+Let \(X\) be the disjoint union of these matrix sets over the masks. It is compact since the rank, norm and reference constraints are closed and the norm is bounded. For each input write
+\[
+ F_A=\{(M,B)\in X:M\cap H(A)=\varnothing,\
+                   \norm{A-B}_*>(1+\eps)\tau_r(A)\}.
+\]
+This is open in \(X\), since matching is constant on a mask component and failure is strict. Write \(\Prob(X)\) for the Borel probability laws on \(X\).
+
+\begin{theorem}[Adaptive minimax value]\label{thm:compact}
+For either feasible contract, including when \(\ell>k\), the exact value is
+\begin{equation}\label{eq:game}
+ \val=\rho V,\qquad V=\min_{\nu\in\Prob(X)}\sup_{A\in\inputs}\nu(F_A).
+\end{equation}
+A minimizing procedure draws an action before seeing the replies, abstains on any disagreement with \(D\) and otherwise issues its output with independent probability \(\rho\).
+\end{theorem}
+
+A random output need not have been specified by a measurable matrix-valued function. The following lemma lets us pass to a probability law without assuming that it was.
+
+\begin{lemma}[Compression by outer measure]\label{lem:outer}
+Let \(X\) be a nonempty compact metric space and \(F_a\subseteq X\) open for each index \(a\). Let \(C,E_a\) be subsets of a finite measure space with outer measure \(\mu^*\), and put \(c=\mu^*(C)\). Suppose that for every \(\omega\in C\) there exists \(x\in X\) such that, simultaneously for all \(a\),
+\[
+                  x\in F_a\ \Longrightarrow\ \omega\in E_a .
+\]
+There is a law \(\nu\in\Prob(X)\) with \(c\,\nu(F_a)\le\mu^*(E_a)\) for all \(a\).
+\end{lemma}
+\begin{proof}
+If \(c=0\), any law works. Fix finitely many indices. Choose measurable supersets of \(C\) and the corresponding \(E_a\) having measure equal to their outer measure, by intersecting a sequence of measurable supersets approaching each infimum. Partition the superset of \(C\) by membership in those of the \(E_a\). Each cell of positive measure meets \(C\), since otherwise removing it would give a smaller measurable cover.
+
+Choose one such point \(\omega\) per positive cell and put the cell's measure divided by \(c\) on a corresponding action \(x\). If \(x\in F_a\) then the whole cell lies in the superset of \(E_a\). This proves every selected inequality. In the weak topology \(\Prob(X)\) is compact and the probability of an open set is lower semicontinuous by the portmanteau theorem. Thus the inequalities define closed sets with the finite intersection property, proving the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:compact}]
+Let \(C\) be the contract event on the reference tape space, of mass \(c\ge\rho\). Retain the mask and output of each such run. On an input matching the mask, the original run follows the reference transcript by induction on queries, so it issues that output. If \(\norm B_*>2+\eps\), the reverse triangle inequality gives \(\norm{A-B}_*>1+\eps\) on every input. This case cannot occur on \(C\) under (C). Under (I) replacing such an output by zero can only remove failures. We thus have an action as in Lemma~\ref{lem:outer} for each tape, with \(E_A\) the original failure event. The law from the lemma satisfies \(\rho\nu(F_A)\le\Pr(E_A)\) for every input.
+
+Conversely, sample an action from any Borel law and execute the fixed legal list for its mask. Abstain on disagreement, and on agreement use an independent coin of bias \(\rho\) to decide whether to issue \(B\). This procedure has measurable observations and outputs for each fixed input, satisfies the chosen contract, and fails there with probability \(\rho\nu(F_A)\). The supremum of the lower semicontinuous functions \(\nu\mapsto\nu(F_A)\) is lower semicontinuous, so compactness gives a minimizing law.
+\end{proof}
+
+\begin{theorem}[Exhaustion by input tests]\label{thm:grid}
+There is a sequence \(A_j\in\inputs\) for which \(\sup_j\nu(F_{A_j})=\sup_{A\in\inputs}\nu(F_A)\) for every law \(\nu\). Moreover, \(V_m=\min_\nu\max_{j\le m}\nu(F_{A_j})\) increases to \(V\).
+\end{theorem}
+\begin{proof}
+Partition the input family by the finitely many possible supports \(H(A)\). Each nonempty part is separable in its matrix topology. Enumerate a countable dense subset in each part, merging the lists and allowing repetitions. Approach \(A\) by tests with its own support. The match condition is then constant for every fixed action, and strict failure persists near \(A\) by continuity of the norm and of \(K_r\). Fatou's lemma gives the assertion for a fixed law. Let \(L=\sup_m V_m\). The sets
+\(\{\nu:\max_{j\le m}\nu(F_{A_j})\le L\}\) are nonempty, closed and nested. A common law bounds every input by \(L\), proving \(V=L\).
+\end{proof}
+
+\begin{corollary}\label{cor:qe}
+For the full family in either field and algebraic \(d,\eps\), the normalized value \(V\) is the limit of a constructible nondecreasing sequence of rational finite-game values.
+\end{corollary}
+\begin{proof}
+Zero diagonal entries force zero rows and columns. On the remaining indices write \(A=D^{1/2}UD^{1/2}\) with \(U\) a correlation matrix. Mix \(U\) with a small positive fraction of the identity. This makes it positive definite without changing its support. Approximate the nonzero off-diagonal entries by rationals in each real and imaginary component, preserving Hermitian symmetry, support and positive definiteness. Enumerating positive semidefinite correlation matrices of increasing denominator bound therefore supplies the required dense tests.
+
+For each prefix and mask, enumerate the failure patterns on the prefix. Realizability by a bounded rank-capped \(B\) is semialgebraic. Use minors for rank, singular value decompositions for nuclear norms and ordered spectral decompositions for the tails, with real and imaginary parts as variables. Quantifier elimination over real closed fields decides the tests \cite{bpr}. The realized patterns give a finite binary payoff matrix whose optimal value is rational by linear programming. Theorem~\ref{thm:grid} gives convergence.
+\end{proof}
+
+This construction supplies no rate. Section~\ref{sec:pair} gives rational data at which no finite prefix has the limiting value. For the rest of the paper the adversary ranges over the full family with the specified diagonal and field.
+
+\paragraph{A general reduction at output rank one.}
+
+\begin{proposition}[Positive replacement at rank one]\label{prop:one}
+For every matrix \(B\) of rank at most one there is a positive semidefinite \(C\) of rank at most one with
+\(\norm{A-C}_*\le\norm{A-B}_*\) for every \(A\succeq0\). Thus at \(\ell=1\) either contract has the same value if positive semidefinite outputs are required.
+\end{proposition}
+\begin{proof}
+Take \(H=(B+B^*)/2\). Convexity and adjoint invariance give \(\norm{A-H}_*\le\norm{A-B}_*\). The quadratic form of \(H\) vanishes on \(\ker B^*\), so its positive eigenspace has dimension at most one. If \(H\preceq0\), use \(C=0\). Otherwise write \(H=H_+-H_-\) for the spectral positive and negative parts. Let \(P\) project onto its positive eigenspace, put \(\delta=\tr H_-\), and take \(C=H_++\delta P\). Then
+\[
+ \Delta=C-H\succeq0,\qquad \tr\Delta=2\delta,\qquad \norm\Delta_{\op}\le\delta,
+\]
+by orthogonality of the two parts. The positive eigenspace of \(C-A\) has dimension at most one. For its projector \(Q\),
+\[
+ \tr(C-A)_+=\tr Q(H-A)+\tr Q\Delta\le\tr(H-A)_++\delta .
+\]
+In \(\norm{A-C}_*=\tr(A-C)+2\tr(C-A)_+\) the trace change \(-2\delta\) cancels the possible increase. Moreover \(\norm C_*\le\norm H_*\le\norm B_*\). The construction is Borel, using \(P=H_+/\tr H_+\) on the positive branch. Apply it to the compact action law of Theorem~\ref{thm:compact}. It preserves admissibility and cannot increase failure.
+\end{proof}
+
+\paragraph{Which spectral tails can a zero transcript hide?}
+Fix a mask $M$ and assume $d_i>0$. View the observed off-diagonal zeros as edges of a graph $G$. Factor a matching input as $A=X^*X$, where $X$ has columns $\sqrt{d_i}u_i$ with adjacent unit vectors orthogonal. Denote the largest possible $K_r(A)$ on this transcript by $C_r(G,d)$. Then
+\[
+      C_r(G,d)=\max_{u,P}\ \sum_i d_i\norm{P u_i}^2 ,
+\]
+where the vectors are in dimension $n$ and $P$ is a rank-$r$ orthogonal projector. Indeed $X^*X$ and $XX^*$ have the same nonzero eigenvalues. Apply the projection variational principle to $XX^*$. This is the weighted projection problem in \cite[Section~11]{lpGraph}. For incomparability graphs its value is the maximum weight of an $r$-colorable induced subgraph. That replacement can underestimate the value on a perfect graph, even with equal weights.
+
+For example, when a set $J$ of columns is fully observed with zero off-diagonal replies and $|J|\le\ell$, the corresponding diagonal output has nuclear error $1-\sum_{i\in J}d_i$ on every match. Its uniform safety on this mask is therefore equivalent to
+\[
+          1-\sum_{i\in J}d_i\ \le\ (1+\eps)\bigl(1-C_r(G,d)\bigr).
+\]
+The twelve-coordinate example in \cite[Section~11]{lpGraph} shows that the coloring substitution can give a false certificate at $\eps=1$. This is a test for one output on one transcript. The full game optimizes a distribution over actions.
+
+\subsection{An exact test for returning a known block}\label{sec:block}
+
+One can optimize a whole class of outputs on a single transcript. Allow a known positive semidefinite block $C$ of order $c$, zero cross entries, and a remaining block $A$ of order $q$ with positive diagonal $w$ and zeros prescribed by $G$. Write $W=\sum_i w_i$ and $\tr C+W=1$. Impose no other restrictions on $A$, except for an optional rank cap. Use $c+q=n$ and the field and rank conventions of Section~1. Assume there is a completion. This statement applies to the diagonal transcript above and also allows a nondiagonal $C$.
+
+\begin{proposition}[Supported outputs]\label{prop:supported}
+Put $\Gamma_h=\max_A K_h(A)$, where $K_h$ sums the largest $h$ eigenvalues, $K_0=0$. Set
+\[
+ T=1-\max_{\max(0,r-q)\le j\le\min(c,r)}
+                  \bigl(K_j(C)+\Gamma_{r-j}\bigr).
+\]
+Some output of rank at most $\ell$ supported on the known block succeeds on every completion if and only if
+\[
+                        W+\tau_\ell(C)\le(1+\eps)T .
+\]
+A spectral truncation of $C$, padded with zeros, then suffices. On this block use $\tau_\ell(C)=\tr C-K_{\min(\ell,c)}(C)$, which vanishes for $\ell\ge c$.
+\end{proposition}
+\begin{proof}
+For any supported output $X\oplus0$ the error is $\norm{C-X}_*+W$. Projecting onto the orthogonal complement of the range of $X$ on both sides cannot increase the nuclear norm. The compressed trace of $C$ is at least $\tau_\ell(C)$ by the projection principle. Truncation attains this lower bound simultaneously for all $A$. The spectrum of $C\oplus A$ is the union with multiplicities of the two spectra. Allocating the top $r$ positions between them and commuting the two maxima gives $T=\min_A\tau_r(C\oplus A)$. Compactness gives attainment. This proof includes $T=0$.
+\end{proof}
+
+\paragraph{Computation on a poset.}
+Without a rank cap, suppose $G$ is given as the incomparability graph of a poset. Then $\Gamma_h$ is the maximum total weight of at most $h$ disjoint chains, by the projection result above. Here is the standard flow construction for this step (see also \cite{kp} on maximum chains). Split each vertex into an entrance and exit joined by a unit-capacity arc of cost $-w_i$. Add arcs from the source to entrances, from exits to the sink, from each exit to each strictly greater entrance, and directly from source to sink. These arcs have cost zero and capacity $h$. Send $h$ units of minimum-cost flow. An integral optimum exists by network integrality. Each nontrivial path is a chain, every disjoint family extends to such a flow, and unused units go directly to the sink. Thus the negative cost is $\Gamma_h$. All comparable pairs are needed in this description, since a chain may skip intermediate vertices. With rational weights this part of the test takes polynomial time.
+
+For an incomparability graph on the unknown block with positive weights $w$ and a feasible rank cap $d_0$ on that block, write $\Gamma_h$ for the largest compatible sum of the top $h$ eigenvalues. By the two color constraints,
+\[
+  \Gamma_h=\max\left\{\sum_{i\in S}w_i:
+       \chi(G[S])\le h,\quad \chi(G[V\setminus S])\le d_0-h\right\}
+       \quad (0<h<d_0).
+\]
+Use $\Gamma_0=0$ and $\Gamma_h=W$ for $h\ge d_0$. The budgets are on the two parts of the same partition. Section~11 of \cite{lpGraph} gives the proof and a family in which one extra dimension reduces the least tail by an arbitrarily large factor. The supported-output restriction is essential to the error calculation. In particular Proposition~\ref{prop:supported} does not optimize general guesses on the unobserved block.
+
+Appendix~\ref{app:small} extends the test to small correlations. It gives a sufficient test by diagonal loading, an exact cone program for bipartite observations at rank two, and estimates of the cost of allowing small correlations.
+
+\section{An exact finite game at zero tolerance}\label{sec:zero}
+
+Take \(\ell=r\), \(\eps=0\), and choose a set \(T\) of \(r\) largest diagonal entries, breaking ties in any fixed way. Let \(c=\min_{i\in T}d_i\) and \(D_T\) be \(D\) with every entry outside \(T\) set to zero. We call a set \(H\) of unordered pairs \emph{dangerous} if either of the following holds.
+\begin{enumerate}
+\item It contains a pair \(ij\) touching \(T\), possibly inside \(T\), with \(d_i d_j>0\).
+\item Some real positive semidefinite completion with support contained in \(H\) has all of \(T\) isolated and largest eigenvalue on \(T^c\) strictly greater than \(c\).
+\end{enumerate}
+The second condition is absent for \(r=n\). Support here means off-diagonal support. The test uses containment because \(H\) may contain unused pairs.
+
+\begin{theorem}\label{thm:zero}
+At zero tolerance and equal ranks, for both contracts and both fields,
+\begin{equation}\label{eq:zero}
+ \val=\rho\min_{\pi\in\Prob(\mask)}
+       \max_{H\ \mathrm{dangerous}}\Pr_{M\sim\pi}(M\cap H=\varnothing),
+\end{equation}
+with empty maximum zero. It suffices to use a finite law of legal lists and the single output \(D_T\) on an issuing match. In particular the formula allows \(k<r\).
+\end{theorem}
+
+\begin{proof}
+If some off-diagonal entry touches \(T\), \(A-D_T\) has a zero diagonal entry with a nonzero row. It cannot be positive semidefinite, so its nuclear norm exceeds its trace \(1-S_r\ge\tau_r(A)\). If \(T\) is isolated, the error is \(1-S_r\), which exceeds \(\tau_r(A)\) precisely when the residual block has an eigenvalue above \(c\). In this second case a complex witness can always be made real. Apply diagonal phases to make a maximizing residual eigenvector real, then take entrywise real parts. This preserves positivity on real vectors, the diagonal, support containment and the Rayleigh quotient. Thus whenever \(D_T\) fails, \(H(A)\) is dangerous. The match procedure gives the upper bound.
+
+For the converse we need to know what any optimal output can do. If \(B\) is successful, both inequalities
+\[
+ \norm{A-B}_*\ge\operatorname{Re}\tr((I-Q)(A-B))\ge 1-K_r(A)
+\]
+are equalities, with \(Q\) as in \eqref{eq:projection}. In a singular value decomposition of \(A-B\), each positive singular value with unit left and right vectors \(u,v\) must have \(\operatorname{Re}(v^*(I-Q)u)=1\). Hence \(u=v\in\ker Q\). It follows that \(B=QA=AQ\) and \(\tr B=K_r(A)\). Maximizing the spectral sum forces inclusion of every eigenspace strictly above \(\lambda_{r+1}(A)\) in the range of \(Q\) when \(r<n\). When \(r=n\) success requires \(B=A\).
+
+Fix a dangerous \(H\) and any integer \(L\ge1\). We construct \(L\) real completions supported in \(H\) such that any fixed \(B\) succeeds on at most one.
+\begin{itemize}
+\item For the first condition, vary a single real entry \(A_{ij}=A_{ji}\) among \(L\) distinct values in \((0,\sqrt{d_i d_j})\). The leading eigenvalue of the pair is strictly above \(\max(d_i,d_j)\ge c\), and at most \(r-1\) other eigenvalues can reach it. The leading pair direction must therefore be captured. If the same \(B\) succeeded twice, its fixed \(Q\) would annihilate the difference of the two inputs. The difference has range the entire coordinate pair, contradicting capture.
+\item For the second condition take a witness \(A_0\). Along \(A(t)=(1-t)D+tA_0\) the function \(K_r(A(t))\) is convex as a maximum of affine functions, and \(K_r(A_0)>S_r\). It is strictly increasing on a terminal interval, since a positive secant slope bounds subsequent secant slopes from below. Choose \(L\) distinct parameters there. The required traces of a successful \(B\) are all different.
+\end{itemize}
+
+Under any action law in Theorem~\ref{thm:compact}, an action missing \(H\) matches every one of these completions. Its average failure over the list is at least \(1-1/L\). Taking the worst input after averaging over the law, then letting \(L\) grow, proves the missed-set lower bound separately for every \(H\). Minimize over mask marginals to obtain \eqref{eq:zero}.
+\end{proof}
+
+\begin{example}[Unequal diagonal]\label{ex:zero}
+Let \(d=(.4,.2,.2,.2)\), \(r=1\). The minimal dangerous sets are the three individual pairs touching the top index and the triangle of the other three. Indeed a proper subgraph of the triangle is bipartite. In a Gram representation the rays of each independent color class are mutually orthogonal, so the sum of their weighted projectors has operator norm at most \(.2\). Two classes give at most \(.4\), whereas the full rank-one triangle gives \(.6\).
+
+With one column and no entries, symmetry lets the top coordinate have selection probability \(x\) and the others \((1-x)/3\) each. Equating the miss probabilities \(2(1-x)/3\) and \(x\) gives \(x=2/5\) and value \(2\rho/5\). Uniform selection gives \(\rho/2\). With just one entry query the four disjoint dangerous sets can each be hit with probability \(1/4\), and no plan can give them all more. The value is \(3\rho/4\). With one query of each type, take the top column and any residual edge to obtain zero risk.
+\end{example}
+
+\subsection{How far the formula persists for a uniform diagonal}\label{sec:threshold}
+
+With equal diagonal entries each pair is a separate obstruction at zero tolerance. Even a positive tolerance can leave the exact value unchanged. Write $g=n-r$ for the rank gap.
+
+\begin{theorem}[Sharp tolerance interval]\label{thm:window}
+Assume (C), $d_i=1/n$ and $1\le r=\ell<n$. For any column and entry budgets put
+\[
+ K=\min(k,n),\qquad M=\binom n2,\qquad
+ q=\max\left\{0,\binom{n-K}2-e\right\},\qquad
+ \eps_0=\frac1{2g-1}.
+\]
+The optimal risk satisfies $\val_{\rm C}\le\rho q/M$. There is equality in the following ranges.
+\[
+\begin{array}{@{}ll@{}}
+\toprule
+\text{Inputs}&\text{Tolerance}\\ \midrule
+\text{Real}&0\le\eps<\eps_0\\
+\text{Complex},\quad g\ge2&0\le\eps\le\eps_0\\
+\text{Complex},\quad g=1&0\le\eps<\infty\\
+\bottomrule
+\end{array}
+\]
+If $0<q<M$, these ranges are exact. Outside them the risk is strictly smaller.
+\end{theorem}
+\begin{proof}
+Scale the diagonal to one. Every reference transcript leaves at least $q$ unordered pairs unread. Reading $K$ distinct columns and then as many fresh pairs as possible attains this minimum. Randomly permute the indices of this plan. Abstain on disagreement and return a fixed best rank-$r$ truncation of $I$ at rate $\rho$ on agreement. For any nondiagonal input, agreement requires missing a particular nonzero pair. This proves the upper bound.
+
+\emph{The common interval.}
+For a pair $j$ let $A_j(z)$ be $I$ with $z,\bar z$ in the two off-diagonal positions of that pair. Its tail at rank $r$ is $g-|z|$ for $|z|\le1$, since the eigenvalues on that block are $1\pm |z|$. For any answer $B$ of rank at most $r$, let $P$ project orthogonally onto the complement of its range. Then $PB=0$ and $\tr P\ge g$. Testing the residuals against the reflection $2P-I$ and the identity gives
+\[
+\begin{aligned}
+ \norm{I-B}_*+\norm{A_j(z)-B}_*
+ &\ge \operatorname{Re}\tr\big((2P-I)(I-B)+A_j(z)-B\big)\\
+ &=2\tr P\ge2g .
+\end{aligned}
+\]
+For $|z|=1$ the allowed errors sum to $(1+\eps)(2g-1)<2g$ when $\eps<\eps_0$. On every tape issuing correctly at $I$, all $q$ or more missed pairs give identical replies on their respective $A_j(1)$, even along an adaptive history. Each forces failure. The sum of the failure indicators over the $M$ fixed inputs thus dominates $q$ times the indicator of correct issuance on $I$. Taking expectations gives the lower bound under the measurability convention of Section~\ref{sec:problem}.
+
+\emph{The complex boundary.}
+At $\eps=\eps_0$, success at both $I$ and a unit phase forces equality throughout the trace bound and in both error targets. Hence $A_j(z)-B$ and $(2P-I)(I-B)$ are positive semidefinite, since equality between real trace and nuclear norm has this property. In particular $B$ is Hermitian, and on its range the second condition gives $B\ge I$ in quadratic form. Thus $0\preceq B\preceq A_j(z)$. If two distinct unit phases succeeded, $B$ would kill the two corresponding null vectors, which span the coordinate pair. On the remaining coordinates $B\preceq I$, forcing $B=I-P$. This gives reference error $g$, strictly below its required equality value $(1+\eps_0)g$.
+
+If $g=1$, unit completions have zero tail and each answer succeeds on at most one phase at every tolerance. In either case use $T$ distinct fixed unit phases on each pair. Each reference-correct tape fails on at least $q(T-1)$ of the $MT$ inputs. Average and let $T$ tend to infinity.
+
+\emph{Strict improvement.}
+Suppose $0<q<M$ and take a tolerance outside the indicated range. In particular $n\ge3$. We give the probability estimate for any plan that exposes $L$ uniformly chosen whole columns and then leaves a uniform set of $q$ out of the $\binom{n-L}{2}$ remaining pairs unread. Here take $L=K$. Other feasible $L$ will be useful when columns are simulated by entries. Abstain on disagreement. On a match, issue at rate $\rho$, choosing a uniform unread pair and using the following guess.
+
+We need a reference-correct answer with success probability at least $a>0$ whenever the chosen pair is the only nonzero pair. Set $m=g-1$ and $E=m\eps$. If $E\ge1$, take $r$ diagonal atoms outside the pair. The loss is $g\le(1+\eps)(g-1)$, so $a=1$ works. If $E<1$, take $r-1$ outside atoms and on the pair the block
+\[
+   \frac{s}{2}\begin{pmatrix}1&u\\\bar u&1\end{pmatrix},
+   \qquad |u|=1,\qquad 1\le s\le2 .
+\]
+The loss at zero is $m+s$, and at $z=u$ it is $m+2-s$. Thus $2-E\le s\le1+E+\eps$ suffices for both. In the real case $2E+\eps\ge1$ and we take $s=2-E$ with a fair sign, giving $a=1/2$. In the complex case $g\ge2$, $E>0$ and $2E+\eps>1$. Choose $2-E<s<\min(2,1+E+\eps)$ and a uniform phase. Strict success at alignment extends by continuity to an arc of positive relative length $a$, the same for each unit phase by rotation. In either field convexity of the loss and affinity of the target along each radius extend success to the entire radius.
+
+A one-pair input therefore has failure probability at most $\rho(q-a)/M$. For a fixed input with at least two nonzero pairs $j,h$, condition on missing $j$. If $L>0$, the $L$ vertices are uniform outside $j$, so a particular endpoint of $h$ outside $j$ is selected with probability $b=L/(n-2)$. If $L=0$, the chance of observing $h$ is $b=(M-q)/(M-1)$. Thus the risk is at most
+\[
+  \frac{\rho}{M}\max\{q-a,q(1-b)\}<\frac{\rho q}{M}.
+\]
+This last step requires partial observation. Full observation gives zero risk, while the case of no observations is outside the strictness assertion.
+\end{proof}
+
+\begin{corollary}[Cost of a prescribed risk]\label{cor:paircost}
+In the equality ranges of Theorem~\ref{thm:window}, charge one unit per distinct unordered off-diagonal pair revealed, allowing arbitrary entry queries. For a risk limit $v\ge0$ the least hard budget per run is
+\[
+               \max\{0,\lceil M(1-v/\rho)\rceil\}.
+\]
+\end{corollary}
+\begin{proof}
+A budget $b\le M$ is equivalent to $k=0,e=b$, since one can simulate columns by reading only the missing pairs. Invert $\rho(1-b/M)\le v$.
+\end{proof}
+
+For $n=5$, $r=1$, $\eps=1/10$ and $\rho=1$, a risk limit of $2/5$ requires six pairs. One column and two new entries suffice, whereas one column and one entry give risk $1/2$. This hard budget differs from expected cost or a price charged per column. The corollary concerns (C). For $n=3$, $r=k=1$, $e=0$, $\eps=1/4$ and $\rho=1$, Section~\ref{sec:issue} gives $2/7$ for real inputs under (I), below the value $1/3$ here. For the additional requirement of certain recovery of all inputs of rank at most $r$, see the sharp interval for joint service in \cite{lpCoverage}.
+
+\part*{II\quad Uniform sampling and cost}
+
+\section{Uniform queries with a known unequal diagonal}\label{sec:policy}
+
+We now fix a sampling rule and compute its worst risk for every diagonal and tolerance. Order \(d_1\ge\cdots\ge d_n\ge0\). Assume \(0\le\ell\le k\le n\) and put
+\[
+ q=n-k,\qquad N=\binom q2,\qquad e'=\min(e,N),\qquad
+ a=\frac{\eps}{1+\eps}.
+\]
+Choose \(k\) distinct columns uniformly, then \(e'\) distinct unordered pairs uniformly among the unread coordinates. Abstain on any nonzero off-diagonal response. On a match, issue with independent probability \(\rho\) and return the largest \(\ell\) diagonal atoms among the chosen columns. Call this the \emph{uniform detector}.
+
+For a column set \(C\) write \(w(C)\) for the sum of those \(\ell\) weights. On a match they are isolated atoms, so the error is exactly \(1-w(C)\). The failure test becomes
+\begin{equation}\label{eq:local}
+     K_r(A)>F(C),\qquad F(C)=a+(1-a)w(C).
+\end{equation}
+The graph \(H(A)\) has an edge for each nonzero off-diagonal pair. Call its nonisolated vertices active. If it has \(s\) active vertices and \(g\) edges, matching has probability
+\begin{equation}\label{eq:match}
+   \frac{\binom{n-s}k}{\binom nk}\,
+   \frac{\binom{N-g}{e'}}{\binom N{e'}}.
+\end{equation}
+Indeed every matched column must be isolated, after which all \(g\) edges are among the unread pairs. We put impossible binomial coefficients equal to zero, including negative upper indices. To get the failure probability, count only isolated column sets satisfying \eqref{eq:local} and include the issuance coin.
+
+\subsection{A finite family attaining the worst risk}
+
+Index the candidates by a diagonal row \((0,0)\) and the positive rows
+\[
+ 1\le b\le n-r,\qquad d_{r+b}>0,\qquad
+ 1\le t\le\min(b,r),\qquad b+t\le n .
+\]
+For a positive row set
+\[
+ h_b(t)=\sum_{j=1}^b\left\lceil j/t\right\rceil,\qquad
+ I_{b,t}=\{b+t+1,\ldots,n\},\qquad K_{b,t}=S_{r+b}.
+\]
+For the diagonal use \(h_0(0)=0,\ I_{0,0}=\{1,\ldots,n\},\ K_{0,0}=S_r\). Let
+\[
+ M(b,t)=\#\{C\subseteq I_{b,t}:|C|=k,\ K_{b,t}>F(C)\}.
+\]
+
+\begin{theorem}[Balanced blocks]\label{thm:balanced}
+For either field, the exact risk of the uniform detector is
+\begin{equation}\label{eq:balanced}
+   \risk_{\rm unif}
+   =\rho\max_{(b,t)}
+       \frac{M(b,t)\binom{N-h_b(t)}{e'}}{\binom nk\binom N{e'}}.
+\end{equation}
+Each row has a real witness. For fixed \(d,r\) every input is dominated by a single row simultaneously for all allowed \(k,e,\ell,\eps,\rho\). Thus a randomized choice among such rules is evaluated by maximizing their weighted average over the same row family.
+\end{theorem}
+
+\begin{proof}
+We first construct the witnesses. For a positive row partition the largest \(b+t\) weights into \(t\) groups with sizes differing by at most one. Use a rank-one block with entries \(\sqrt{d_i d_j}\) in each group and leave all other vertices isolated. The grouped weights are positive since \(t\le r\). All groups have size at least two. Writing \(b=tu+v\), \(0\le v<t\), the groups have sizes \(u+1\) or \(u+2\), the latter occurring \(v\) times. Their edge count is
+\[
+  t\binom{u+1}2+v(u+1)=h_b(t).
+\]
+Each block contributes one eigenvalue, its total mass, at least as large as any remaining singleton weight. Taking the \(t\) block masses and the next \(r-t\) singleton masses gives \(K_{b,t}\). This proves the row formula for the constructed matrix. The diagonal row is realized by \(D\).
+
+\paragraph{From spectral mass to a degree bound.}
+Now fix \(A\). We always have \(K_r(A)\ge S_r\) by testing a coordinate projection. If equality holds, \(D\) dominates it because every column set is then isolated for the same capture value. Otherwise take the first crossing
+\[
+                S_{r+b-1}<K_r(A)\le S_{r+b}.
+\]
+In particular \(d_{r+b}>0\). Write \(A\) as the Gram matrix of vectors \(\sqrt{d_i}\,u_i\) with unit \(u_i\) on positive coordinates. Its nonzero eigenvalues are those of \(\sum_i d_i u_i u_i^*\). The span of all active rays and the separate isolated positive rays are mutually orthogonal blocks. Choose a maximizing spectral projection respecting the blocks, allowing unused slots at zero eigenvalues. Say \(t_0\) slots are used in the active span. Put \(p_i\) equal to the projected squared length of \(u_i\), using zero at zero weights. Then
+\[
+ 0\le p_i\le1,\qquad \sum_i d_i p_i=K_r(A),\qquad
+ \sum_{i\ \mathrm{isolated}} p_i\le r-t_0 .
+\]
+If \(\sum p_i\le r+b-1\), allocating this mass first to the largest weights would give at most \(S_{r+b-1}\). Hence the active sum exceeds \(t_0+b-1\), forcing \(t_0\ge1\) and \(s\ge b+t_0\).
+
+After deleting \(j<b\) of the original active vertices the remaining sum on the original active set is greater than \(t_0+b-1-j\). A graph of maximum degree \(\Delta_j\) can be colored greedily with \(\Delta_j+1\) colors. Each class is a family of mutually orthogonal rays and has projected sum at most \(t_0\) by Bessel's inequality. Consequently
+\[
+         (\Delta_j+1)t_0>t_0+b-1-j,\qquad
+         \Delta_j\ge\left\lceil(b-j)/t_0\right\rceil .
+\]
+Delete a maximum-degree vertex at each step. Each edge is removed at most once, so \(g\ge h_b(t_0)\).
+
+\paragraph{Preserving the actual output test.}
+Take \(t=\min(b,r,s-b)\). Since \(t_0\le\min(r,s-b)\) and \(h_b(x)\) is nonincreasing on positive integers and constant for \(x\ge b\), we have \(h_b(t)\le g\) and \(b+t\le s\). The witness has capture at least \(K_r(A)\) and at least as many isolates.
+
+Order the \(n-s\) original isolates from lightest to heaviest. Map them in order to the \(n-s\) lightest weights of the entire diagonal, which occur among the witness isolates, choosing ties consistently. No weight increases. This injects each bad isolated column set into one with no larger returned mass, hence still bad by \eqref{eq:local}. The edge avoidance factor can only increase. Thus this one witness dominates the input, using only \(d,r,A\) in its selection. Taking a maximum proves \eqref{eq:balanced} and the asserted simultaneous domination.
+\end{proof}
+
+\paragraph{Uniform diagonal.}
+If \(d_i=1/n\) and \(r/n\le\beta<1\), put \(b=\lfloor n\beta\rfloor-r+1\). The strict test requires at least this increment. For every larger increment, reducing it to \(b\) and replacing \(t\) by \(\min(t,b)\) weakly decreases both vertex and edge counts. Hence
+\begin{equation}\label{eq:uniform}
+ \risk_{\rm unif}=
+ \rho\max_{1\le t\le\min(b,r,q-b)}
+  \frac{\binom{n-b-t}{k}}{\binom nk}
+  \frac{\binom{N-h_b(t)}{e'}}{\binom N{e'}} ,
+\end{equation}
+where the empty maximum is zero. When \(\beta=1\), every match is safe.
+
+\paragraph{Unequal diagonal.}
+The rule always satisfies (I). It satisfies (C) for \(\rho>0\) precisely when
+\begin{equation}\label{eq:min}
+    F_{\min}(k)=a+(1-a)(S_{n-k+\ell}-S_{n-k})\ge S_r.
+\end{equation}
+The minimum comes from the \(k\) lightest coordinates. For example, take \(d=(.4,.3,.2,.1)\), \(k=r=\ell=e=1\), \(\eps=3/2\). Then \(F_{\min}=.64\). The row \((1,1)\) has capture \(.7\) and the two possible isolated outputs give thresholds \(.68\) and \(.64\). Thus its risk is \(\rho(2/4)(2/3)=\rho/3\). Neither \((2,1)\) nor \((3,1)\) can avoid detection and the diagonal row is safe. Replacing the actual output threshold by the global \(\beta=.76\) would incorrectly predict zero risk.
+
+\subsection{The first budget with zero risk}
+
+Charge each distinct unordered off-diagonal pair inspected once. The cost is
+\(\binom n2-N+e'\), independent of the sampled column set when all planned queries are made.
+
+\begin{corollary}\label{cor:cost}
+Fix \(d,r,\ell,\eps\) and \(0<\rho\le1\). For a given \(k\ge\ell\), failure of \eqref{eq:min} precludes zero risk for this rule. Otherwise let \(b_0\) be the first positive integer with \(r+b_0\le n\) and \(S_{r+b_0}>F_{\min}(k)\). If absent, or if \(b_0+1>q\), columns alone suffice. In the remaining case zero risk is equivalent to
+\[
+ N-e'<h(k),\qquad
+ h(k)=h_{b_0}\bigl(\min(b_0,r,q-b_0)\bigr).
+\]
+If \eqref{eq:beta} holds, let \(k_0\) be the first column-only success. The least cost over uniform detectors with zero risk is attained at \((k_0,0)\) or at \((k_0-1,1)\) when legal and successful. If \eqref{eq:beta} fails, zero risk is impossible.
+\end{corollary}
+
+\begin{proof}
+The diagonal gives the first test. For every row with \(b+t\le q\), the \(k\) lightest weights are available among its isolates. It admits a bad column set precisely when \(S_{r+b}>F_{\min}(k)\). At each eligible \(b\) the least edge count occurs at the largest allowed \(t\), and
+\[
+ h_b(\min(b,r,q-b))=\max\{b,h_b(r),h_b(q-b)\}
+\]
+is nondecreasing for \(1\le b<q\). The first crossing \(b_0\), if feasible, therefore minimizes the bad edge count. A bad set can avoid the probes exactly when \(N-e'\ge h(k)\).
+
+Write \(P_*=\binom n2\). With columns alone the cost is \(P_*-N\), nondecreasing in \(k\). When probes are needed the least successful cost is \(P_*-h(k)+1\). As \(k\) increases, \(F_{\min}(k)\) and hence the first crossing cannot decrease, while \(q\) decreases. The display above makes \(h(k)\) nondecreasing until there is no feasible bad row. A column-only success exists exactly when the all-column choice satisfies \eqref{eq:beta}. If any eligible predecessor needs probes, the best such cost is attained at \(k=k_0-1\). There either \(b_0\le q-2\), hence \(h(k)\le\binom{b_0+1}2\le\binom{q-1}2\) and the next column-only cost is smaller, or \(b_0=q-1\), so \(t=1\) and \(h(k)=N\). In the latter case one probe suffices.
+\end{proof}
+
+\section{A lower bound for every procedure}\label{sec:diffuse}
+
+The balanced witnesses depend on a rule that returns observed diagonal atoms. For a general output, a different obstruction is needed. We hide rank-one blocks with random memberships and signs. Matching the diagonal transcript depends only on the memberships. The signs control how much of the hidden matrix a fixed output space can capture.
+
+\begin{theorem}[Finite signed ensemble]\label{thm:signed}
+Let \(\eta\ge\max_i d_i\), \(0<p<1\), and \(v,t>0\). Define
+\[
+ L(p)=\begin{cases}1&p\le1/2,\\4p(1-p)&p>1/2,\end{cases}
+ \quad h_p=\frac{p^2}{rL(p)},\quad
+ \sigma=\sqrt{p(1-p)\eta},
+\]
+\[
+ b=\frac{\sigma+\eta(kp+2ep^2/r)}{v},\qquad
+ c=\frac{2\eta S_\ell}{2\eta S_\ell+t^2}.
+\]
+If \((1+\eps)(1-p+v)\le1-S_\ell-t\), every procedure satisfying either contract obeys
+\begin{equation}\label{eq:finite}
+ \risk(\mathcal A)\ge\rho(1-b)_+(1-c)(1-p)^k(1-h_p)_+^e .
+\end{equation}
+Here \(x_+=\max(x,0)\) and a zeroth power is one.
+\end{theorem}
+\begin{proof}
+Independently give each coordinate the unmarked label with probability \(1-p\) or one of \(r\) colors with probability \(p/r\) each. Independently draw fair real signs \(s_i\). For each color \(j\) let \(v_j\) have entries \(s_i\sqrt{d_i}\) at coordinates of that color and zero elsewhere. With \(Y_i\) the mark indicator, set
+\[
+ A=\sum_{j=1}^r v_jv_j^*+\diag\bigl(d_i(1-Y_i)\bigr),
+       \qquad M=\sum_i d_iY_i .
+\]
+These are finitely many real positive semidefinite inputs with the given diagonal. The first sum has rank at most \(r\), giving \(\tau_r(A)\le1-M\).
+
+\paragraph{Avoiding a fixed transcript.}
+Fix any tape issuing \(B\) on \(D\) and let \(S\) be its distinct queried columns. Let \(G\) contain the distinct scalar pairs queried there, omitting diagonal entries, pairs incident to \(S\) and zero-weight endpoints. Thus \(|S|\le k\) and \(|E(G)|\le e\). Let \(F\) require every member of \(S\) to be unmarked and every edge of \(G\) to avoid a common marked color. This suffices for the entire reference transcript, including its termination and output, to repeat on \(A\).
+
+Condition on \(S\) being unmarked and impose the edge constraints one at a time. Given earlier constraints, fix all labels except the endpoints of the next edge. Since no earlier edge joined these endpoints, their conditional labels are independent, each restricted to a palette that includes the unmarked label. Let \(x,y\) be the original probability masses of their allowed marked colors and \(z\) the mass of their common colors. The collision probability is
+\[
+ \frac{(p/r)z}{(1-p+x)(1-p+y)}
+ \ \le\ \frac pr\max_{0\le z\le p}\frac{z}{(1-p+z)^2}=h_p ,
+\]
+where the maximum is at \(\min(p,1-p)\). Multiplying gives
+\begin{equation}\label{eq:avoid}
+            \Pr(F)\ge(1-p)^k(1-h_p)_+^e.
+\end{equation}
+The all-unmarked assignment ensures \(\Pr(F)>0\) even when this estimate is zero.
+
+\paragraph{Mass after conditioning.}
+Given \(F\) and all other labels, a coordinate \(i\notin S\) with \(m_i\) marked colors forbidden by its neighbors has conditional mark probability
+\[
+ q_i=\frac{p-pm_i/r}{1-pm_i/r}\le p,\qquad
+ p-q_i\le pm_i/r.
+\]
+For \(i\in S\), \(q_i=0\). Each neighbor has conditional mean mark at most \(p\) given \(F\) by the same bound. Thus \(\E[m_i\mid F]\le p\deg_G(i)\) and
+\[
+              \E[p-M\mid F]\le\eta(kp+2ep^2/r).
+\]
+To control fluctuations put \(W=(M-p)_+\). Holding the other indicators fixed, write \(W_1,W_0\) for the values when \(Y_i=1,0\). Then \(0\le W_1-W_0\le d_i\) and
+\[
+ \E[(Y_i-p)W\mid F,\text{other labels}]
+ =(q_i-p)W_0+q_i(1-p)(W_1-W_0)\le p(1-p)d_i.
+\]
+Multiply by \(d_i\), sum and average. Since \(W^2=W(M-p)\), this gives
+\(\E[W^2\mid F]\le p(1-p)\sum_i d_i^2\le\sigma^2\).
+Using \((p-M)_+=W+p-M\) and Markov's inequality now yields
+\begin{equation}\label{eq:mass}
+                    \Pr(M\le p-v\mid F)\le b.
+\end{equation}
+
+\paragraph{Capture by an arbitrary output.}
+Let \(Q\) project onto the range of the fixed \(B\). For any fixed labeling, including one satisfying \(F\), the signs remain independent. Thus
+\[
+ \E_s\tr(QA)=\sum_i Q_{ii}d_i\le S_\ell .
+\]
+The centered trace is a sum of terms \(2s_i s_j\sqrt{d_i d_j}\operatorname{Re}Q_{ij}\) over unordered pairs of the same marked color. Distinct pair products are orthogonal under fair signs, so
+\[
+ \var_s\tr(QA)
+ \le 2\eta\sum_i d_i\sum_j|Q_{ij}|^2
+ = 2\eta\sum_i d_i Q_{ii}\le2\eta S_\ell .
+\]
+Cantelli's inequality gives \(\Pr_s\{\tr(QA)\ge S_\ell+t\}\le c\) uniformly in the labels.
+
+On \(F\), if \(M>p-v\) and \(\tr(QA)<S_\ell+t\), then \eqref{eq:projection} and the assumed margin give strict failure. Combining the sign estimate conditional on the labels with \eqref{eq:mass} and \eqref{eq:avoid} gives the right side of \eqref{eq:finite} without \(\rho\) for each issuing tape. Integrate the finite weighted sum of actual failure indicators over the contract event. Its mass is at least \(\rho\). Some single input therefore has the claimed risk. Only individual failure events were integrated.
+\end{proof}
+
+\begin{theorem}[Relative asymptotics]\label{thm:relative}
+For a sequence of instances take \(\eta\ge\max_i d_i\), use \(\beta>0\) from \eqref{eq:beta} and put \(H_0=1+k\beta+e\beta^2/r\). Suppose
+\begin{equation}\label{eq:regime}
+   H_0^2\eta/\beta\longrightarrow0,\qquad
+   H_0(\beta-1/2)_+^2\longrightarrow0 .
+\end{equation}
+Under either feasible contract,
+\begin{equation}\label{eq:relative}
+     \val\ge(1-o(1))\rho(1-\beta)^k(1-\beta^2/r)^e .
+\end{equation}
+For a uniform diagonal, \(\ell\le k\le n\) and \(rH_0/(n\beta)\to0\), both contracts are eventually feasible. Both \(\val\) and the uniform detector risk are then asymptotic to \(\rho(1-\beta)^k(1-\beta^2/r)^e\), even if this expression tends to zero.
+\end{theorem}
+
+\begin{proof}
+For the lower bound choose \(\delta=(\eta/\beta)^{1/4}/\sqrt{H_0}\), \(p=\beta(1+3\delta)\) and \(v=t=\beta\delta\). We have \(H_0\delta\to0\), \(\beta\delta^2/\eta\to\infty\) and eventually \(p<1\). Since \((1+\eps)(1-\beta)=1-S_\ell\), the required margin holds. Also \(S_\ell\le\beta\), so
+\[
+ b=O\left(\frac{\sqrt{\eta/\beta}}{\delta}
+          +\frac{\eta H_0}{\beta\delta}\right)=o(1),\qquad
+ c\le\frac{2\eta}{\beta\delta^2}=o(1).
+\]
+All product bases stay bounded away from zero. The change from \(\beta\) to \(p\) costs \(O(H_0\delta)\) in the logarithm, and \(1/L(p)-1=O((p-1/2)_+^2)\) costs \(O(H_0((\beta-1/2)_+^2+\delta^2))\). Both tend to zero by \eqref{eq:regime}. Theorem~\ref{thm:signed} proves \eqref{eq:relative}.
+
+For the matching upper bound, \(r/n=o(\beta)\) makes the uniform rule reference-correct eventually. Use \eqref{eq:uniform}. A positive row there has \(b>n\beta-r\), at least \(b\) active vertices and
+\[
+          h_b(t)\ge\sum_{j=1}^b j/r\ge b^2/(2r)
+\]
+edges. If \(e\ge N\), no positive row survives. Otherwise sampling without replacement can only decrease avoidance relative to sampling with replacement, since each successive miss leaves the same forbidden count in a smaller pool. Using \(N\le n^2/2\) gives
+\[
+ \risk_{\rm unif}\le
+ \rho(1-\beta+r/n)^k\bigl(1-(\beta-r/n)^2/r\bigr)^e .
+\]
+The log difference from the proposed equivalent is \(O(kr/n+e\beta/n)=O(rH_0/(n\beta))=o(1)\). Combine with the lower bound.
+\end{proof}
+
+\part*{III\quad Optimal responses and laws}
+
+\section{Real inputs with one pair left unread}\label{sec:onehidden}
+
+Suppose $n\ge2$, $0\le k\le n-2$ and $e=\binom{n-k}{2}-1$. Allow arbitrary diagonal, benchmark rank and output cap. Assume (C) is feasible. Every mask misses a pair, and any chosen pair can be the only omission. We give a finite optimization for both real-input risks. The answers may still be complex.
+
+Write $M=\binom n2$. For a pair $j=\{a,b\}$ let $A_j(t)$ be $D$ with the two corresponding entries replaced by $t\sqrt{d_a d_b}$, $-1\le t\le1$. For each $B$ with rank at most $\ell$ and nuclear norm at most $2+\varepsilon$, form
+\[
+ I_j(B)=\{t:\ \|A_j(t)-B\|_*\le(1+\varepsilon)\tau_r(A_j(t))\}.
+\]
+This is a closed interval, possibly empty, by convexity of the error and concavity of the spectral tail. Include all these intervals for both calculations. Reflection in zero preserves the family by diagonal sign conjugation.
+
+Let $u_j$ be the largest point reached by an interval containing zero, attained by compactness. Let $K_j$ be the least number of intervals covering $(u_j,1]$ and $H_j$ the least number covering $[-1,1]$. Use zero for the empty set and infinity when no finite cover exists.
+
+\emph{Risk formula.} If any $H_j=1$, both risks vanish. Otherwise, the exact joint risk for (I) is
+\[
+ \frac{\rho}{M+S},\qquad
+ S=\max\left\{\sum_j s_j:\ s_j\ge0,\quad
+ (H_j-1)s_j\le1,\quad \sum_j 2K_j s_j\le1\right\}.
+\]
+Omit infinite-cover pairs from the optimization and set their $s_j$ to zero. For (C) replace the final budget by zero. In particular, a zero diagonal entry allows the constant path $A_j(t)=D$ and gives zero risk.
+
+\emph{Two covering facts.} We use the finite interval-cover equality and its greedy proof as stated in \cite[Theorem 1.1(b)]{ahz}. Here we must also account for the common reference point and possibly infinite families.
+Every interval meeting the positive outer part $(u_j,1]$ misses zero and the negative outer part. Thus when $K_j$ is finite,
+\[
+                 2K_j+1\le H_j\le2K_j+2 .
+\]
+Use a reflected pair of intervals through zero to cover $[-u_j,u_j]$. Hence some minimum cover has exactly $2K_j$ intervals missing zero. If the smaller bound is sharp this is forced. Otherwise take the explicit cover using two central intervals. Infinite $K_j$ forces infinite $H_j$.
+
+A set needing more than $h$ intervals has a finite subset needing more than $h$. Indeed, the constraints on $h$ outputs to cover each individual point are closed in a compact product. If some point is unreachable at the output rank, the pair cannot guarantee any positive success there and both cover numbers are infinite by reflection. Otherwise, on a finite subset repeatedly take the leftmost uncovered point and an interval through it reaching farthest right. No available interval contains two of the chosen points. Consequently a pointwise reachable target requiring $H$ intervals supplies $H$ such separated tests, or arbitrarily many if $H$ is infinite.
+
+\paragraph{Proof of the risk formula.}
+Use the attained mask game and assign each action to one omitted pair. First consider a law of positive worst failure probability $V$ before thinning. Divide all masses by $V$, so every input has failure mass at most one. Let $q_j$ be the assigned mass and $b_j$ the portion incorrect at $D$. We have $\sum b_j\le1$ for (I) and $\sum b_j=0$ for (C).
+
+All actions assigned to $j$ match every $A_j(t)$. At each $t$, they must supply success mass at least $s_j=(q_j-1)_+$. An unreachable point forces $s_j=0$ directly. Otherwise the separated test points on $[-1,1]$ give $q_j\ge H_js_j$ for finite $H_j$. The two outer parts similarly give $b_j\ge2K_js_j$ since their successes all miss zero and cannot meet both sides. In the infinite case arbitrarily many tests force $s_j=0$. Thus $1/V=\sum q_j\le M+S$ since $q_j\le1+s_j$. A zero-risk law would have a pair of positive mass whose outputs succeed almost surely at every rational $t$ simultaneously. Closedness then gives $H_j=1$.
+
+Conversely, omit just pair $j$ with unnormalized mass $1+s_j$. If $s_j>0$, put mass $s_j$ on each output in the chosen minimum cover. Use any answer correct at $D$ for the rest, of mass $1-(H_j-1)s_j$ on finite pairs. With $s_j=0$ use only this filler. Abstain on any disagreement with $D$. Each nonreference input matches at most one pair and has failure mass at most one. At $D$ the total failure mass is the shared budget used. Divide by $M+S$ and thin independently by $\rho$. When $H_j=1$ the sole covering answer with that omission already suffices.
+
+\paragraph{Computing the cover numbers.}
+For real algebraic problem data the interval questions admit exact decisions by quantifier elimination over the reals \cite{bpr}. The rank and norm tests and the spectral tail are semialgebraic, for example by introducing ordered singular values and eigenvalues with their decompositions. On a nontrivial closed segment, a finite cover exists exactly when each point belongs to an interval extending to its right, except at the right endpoint, and likewise on its left except at the left endpoint. Necessity uses finiteness and closedness. For sufficiency the two intervals cover a relative neighborhood and compactness gives a finite subcover. For $u_j<1$ a finite cover of $(u_j,1]$ automatically covers $u_j$. After the finiteness test, try increasing cover sizes. This gives no efficient complexity bound.
+
+\paragraph{Corank one.}
+Take $d_i>0$ and $r=\ell=n-1$. Put $\delta=\min_i d_i$ and let $J$ count pairs with $2\sqrt{d_a d_b}\le(1+\varepsilon)\delta$. Each endpoint has tail zero and requires that matrix itself as answer. Thus $H_j>1$ on every pair. By the endpoint error at $D$ and the interval property, $K_j=0$ exactly on the $J$ eligible pairs. The real (C) value is $\rho/(M+J)$. Over the complex field both risks equal $\rho/M$. For the lower bound use arbitrarily many distinct endpoint phases on a pair with assigned mass at least $1/M$. Each answer succeeds at most once. Omitting a uniform pair and returning a diagonal truncation on agreement gives the reverse bound. For instance, $d=(1,1,3)/5$, $\varepsilon=3/2$ and $\rho=1$ give $1/4$ for real (C) and $1/3$ for both complex contracts.
+
+\section{Output geometry and the two unread coordinates}\label{sec:pair}
+
+For two unread columns the hidden block is a disk over the complex field. We first bound the error of a single answer over the entire disk, then determine how to distribute answers across the possible omitted pairs.
+
+\subsection{One disk for all phases and amplitudes}
+
+Now assume a uniform diagonal. Multiply input and output by \(n\) to put the diagonal entries at one. The error and optimal tail both scale by \(n\). For a pair of coordinates let \(J:\C^2\to\C^n\) be its coordinate isometry and put
+\[
+ Z(z)=\begin{pmatrix}0&z\\\bar z&0\end{pmatrix},\qquad
+ A_z=I+JZ(z)J^*,\qquad m=n-r-1\ge0 .
+\]
+The completions \(A_z\) are positive semidefinite for \(|z|\le1\), with optimal rank-\(r\) tail \(m+1-|z|\).
+
+\begin{lemma}[Common disk]\label{lem:disk}
+Fix any complex \(B\) of rank at most \(r\). There are \(b\in[0,1]\), \(c\in\C\) depending only on the pair and \(B\), such that, simultaneously for all \(z\in\C\),
+\begin{equation}\label{eq:disk}
+              \norm{A_z-B}_*\ge m+b+|2(1-b)z-c|.
+\end{equation}
+In particular for all \(z,w\),
+\begin{equation}\label{eq:two}
+ \tfrac12(\norm{A_z-B}_*+\norm{A_w-B}_*)\ge m+\min(1,|z-w|).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let \(P\) project onto the orthogonal complement of the range of \(B\), so \(PB=0\) and \(\tr P\ge m+1\). The eigenvalues of \(J^*PJ\) are \(a\ge b\) in \([0,1]\). If \(a>0\), take a unit \(a\)-eigenvector \(u\), put \(v=PJu/\sqrt a\), and set
+\[
+                       X=P-(1-b/a)vv^* .
+\]
+Here \(v\) is unit and \(J^*v=\sqrt a\,u\). If \(a=0\) take \(X=P\). In either case \(0\preceq X\preceq P\), \(XB=0\), \(J^*XJ=bI_2\), and \(\tr X\ge m+b\), since the subtraction costs at most \(1-b\).
+
+Let \(D_0=I-X\), \(h=1-b\). If \(h=0\), use \(X\) as a dual contraction and \(c=0\). Otherwise \(D_0^{1/2}J/\sqrt h\) is an isometry. For each \(|\xi|=1\),
+\[
+          -D_0\preceq Y=\frac{D_0JZ(\xi)J^*D_0}{h}\preceq D_0 ,
+\]
+so \(X+Y\) is a Hermitian contraction. Put \(L=D_0J\), \(M=L^*(B-I)L/h\), and \(c=M_{12}+\overline{M_{21}}\). Trace-norm duality and \(J^*L=hI_2\) give
+\begin{align*}
+ \norm{A_z-B}_*
+ &\ge\tr X+\operatorname{Re}\tr[Z(\xi)(h Z(z)-M)]\\
+ &=\tr X+\operatorname{Re}(\bar\xi(2hz-c)).
+\end{align*}
+Maximize over \(\xi\) to obtain \eqref{eq:disk}. Adding two such inequalities and using the planar triangle inequality gives a mean of at least \(m+b+(1-b)|z-w|\), proving \eqref{eq:two}.
+\end{proof}
+
+\subsection{The exact value with correct reference issuance}
+
+\begin{theorem}\label{thm:pair}
+Let \(n\ge2\), \(d_i=1/n\), \(k=n-2\), \(e=0\) and \(1\le\ell=r\le n-1\). Put \(m=n-r-1\), \(E=\eps m\), \(P_2=1/\binom n2\). For contract (C) the exact risk is \(\rho P_2\) times the entry in the table.
+\[
+\begin{array}{lll}
+ \toprule
+ \text{Range}&\text{Real input}&\text{Complex input}\\
+ \midrule
+ E\ge1&0&0\\
+ E<1,\quad 2E+\eps<1&1&1\\
+ E<1,\quad 2E+\eps\ge1&1/2&1-\arccos(C_*)/\pi\\
+ \bottomrule
+\end{array}
+\]
+In the last row the constants are
+\[
+       s_*=\min\{1+E+\eps,\sqrt{4-E^2}\},\qquad
+       C_*=\frac{4+s_*^2-E^2}{4s_*}.
+\]
+The output can be any complex matrix of rank at most \(r\).
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=8.8cm,y=3.45cm,
+ key/.style={font=\small,inner sep=2pt}]
+  \draw[ink!17] (0,.5)--(1.1,.5) (0,1)--(1.1,1);
+  \draw[ink!50,densely dotted] (.333333,0)--(.333333,1) (1,0)--(1,1);
+  \draw[ink,->] (0,-.025)--(0,1.15) node[above right,key]{risk divided by \(\rho P_2\)};
+  \draw[ink,->] (-.01,0)--(1.16,0) node[right,key]{\(\eps\)};
+  \foreach \yy/\va in {0/0,.5/{1/2},1/1}
+    \draw[ink] (-.01,\yy)--(0,\yy) node[left,key,xshift=-.8mm]{\(\va\)};
+  \foreach \xx/\va in {0/0,.333333/{1/3},.5/{1/2},1/1}
+    \draw[ink] (\xx,0)--(\xx,-.018) node[below,key]{\(\va\)};
+  \draw[ink,very thick] (0,1)--(.333333,1) (1,0)--(1.105,0);
+  \node[key,ink,above] at (.167,1){both};
+  \draw[sea,very thick] plot coordinates {
+     (0.333333,1.000000) (0.334295,0.992365) (0.337179,0.984787) (0.341986,0.977327)
+     (0.348716,0.970038) (0.357369,0.962979) (0.367945,0.956201) (0.380444,0.949757)
+     (0.394865,0.943695) (0.411209,0.938065) (0.429477,0.932909) (0.449667,0.928274)
+     (0.471780,0.924200) (0.515798,0.916970) (0.559816,0.909696) (0.603835,0.902373)
+     (0.647853,0.894997) (0.691872,0.887562) (0.735890,0.880061) (0.779908,0.872491)
+     (0.823927,0.864843) (0.867945,0.857112) (0.911963,0.849288) (0.955982,0.841365)
+     (1.000000,0.833333)
+   };
+  \draw[rust,dashed,very thick] (.333333,.5)--(1,.5);
+  \node[key,sea,above] at (.74,.899){complex};
+  \node[key,rust,above] at (.74,.5){real};
+  \fill[ink] (0,1) circle(1.9pt) (1,0) circle(2.2pt);
+  \fill[rust] (.333333,.5) circle(2.2pt);
+  \fill[sea] (.333333,1) circle(2.2pt);
+  \draw[draw=sea,fill=white,thick] (1,.833333) circle(2.8pt);
+  \draw[draw=rust,fill=white,thick] (1,.5) circle(2.8pt);
+  \fill[sea] (.5,.919569) circle(1.8pt);
+  \fill[rust] (.5,.5) circle(1.8pt);
+\end{tikzpicture}
+\caption{Theorem~\ref{thm:pair} for \(m=1\) under (C). The two points at \(\eps=1/2\) give Example~\ref{ex:three} after multiplication by \(1/3\). At \(1/3\) one real sign becomes attainable, while a single complex phase still has zero angular measure. Open circles give the limits from below at \(1\), where both risks fall to zero.}\label{fig:pair}
+\end{figure}
+
+\begin{proof}
+Apply Theorem~\ref{thm:compact}. Every legal mask misses at least one pair, so a uniformly hidden pair is missed with probability at least \(P_2\) for each fixed action. On that miss the output is the same for every completion on the pair. For lower bounds we average over the hidden pair and signs or phases at unit amplitude. This bounds the worst fixed-input risk from below, since the open loss test on each mask is Borel in the phase and output.
+
+For upper bounds omit a pair uniformly and query every other column. Abstain on mismatch. On agreement the only unknown off-diagonal pair has value \(z\) of modulus at most one in the scaled units. Every nondiagonal input can match at most one omitted pair. The diagonal must be handled correctly. Thus conditional failure bounds for each omitted pair give overall bounds after multiplication by \(\rho P_2\), using an independent issuance coin.
+
+\paragraph{The first two rows.}
+If \(E\ge1\), then \(m\ge1\) and \(r\le k\). Returning \(r\) isolated atoms has loss \(m+1\le(1+\eps)(m+1-|z|)\). If \(2E+\eps<1\), success on both \(z=0\) and any unit phase would give mean loss at most \(m+(1+2E+\eps)/2<m+1\), contradicting \eqref{eq:two}. Every reference-correct output then fails on every missed unit phase. Returning a fixed spectral truncation of the diagonal on agreement attains the resulting bound.
+
+\paragraph{Guessing a sign or phase.}
+Assume \(E<1\) and \(2E+\eps\ge1\). Use \(r-1\) isolated atoms outside the pair and the rank-one guess
+\[
+          \frac{s}{2}\begin{pmatrix}1&u\\\bar u&1\end{pmatrix},
+            \qquad |u|=1,\quad 1\le s\le2
+\]
+on the pair. The total loss is \(m+s\) at zero and
+\[
+              m+\sqrt{4+s^2-4s\operatorname{Re}(z\bar u)}
+                     \qquad (|z|=1)
+\]
+at unit amplitude. Indeed, the latter pair difference has trace \(2-s\) and determinant \(s(\operatorname{Re}(z\bar u)-1)\le0\). The reference constraint is \(s\le1+E+\eps\). For each fixed phase the norm loss is convex in the amplitude while the allowed loss is affine. Success at both endpoints implies success throughout that radius.
+
+For real inputs use \(s=2-E\) and a fair sign. The correct sign succeeds. By \eqref{eq:two} no output can succeed on both opposite unit signs, since each would require error at most \(m+E<m+1\). This proves the real value.
+
+For complex inputs take \(s=s_*\) and \(u\) uniform on the circle. Both candidates in the minimum defining \(s_*\) are at least \(2-E\), so \(2-E\le s_*\le2\) and \(0<C_*\le1\). The endpoint succeeds when \(\operatorname{Re}(z\bar u)\ge C_*\), an arc of relative length \(\arccos(C_*)/\pi\). This proves the upper bound.
+
+\paragraph{Bounding every possible arc.}
+For the converse let \(b,c\) be from Lemma~\ref{lem:disk} and put \(h=1-b\), \(d_0=1-E>0\). Assume some unit phase succeeds. Then
+\[
+ |2hz-c|\le h-d_0,\qquad h\ge d_0,\qquad
+ |c|\le h+E+\eps ,
+\]
+where only the last inequality uses success at the reference. In particular \(c\ne0\). Set \(y=|c|/h\), \(v=1-d_0/h\), \(u=c/|c|\) and \(a=E+\eps\). Thus \(0\le v\le E\), \(y\le1+a/h\), and every successful unit phase satisfies
+\begin{equation}\label{eq:arc}
+           4y\operatorname{Re}(z\bar u)\ge4+y^2-v^2 .
+\end{equation}
+When \(s_*=\sqrt{4-E^2}\), the right side is at least \(2y\sqrt{4-E^2}=4C_*y\) by the arithmetic-geometric mean inequality. This case does not use the reference constraint.
+
+It remains to treat the clipped weight \(s=s_*=1+a\le\sqrt{4-E^2}\), where \(a\ge d_0>0\) and \(4C_*\ge2s\). Subtract the equality \(4+s^2-E^2-4C_*s=0\). For \(y\le s\),
+\[
+       4+y^2-v^2-4C_* y
+          =(s-y)(4C_*-s-y)+(E^2-v^2)\ge0 .
+\]
+For \(y>s\) put \(w=(y-s)/a\). The reference constraint gives \(w\le1/h-1\), so \(0\le v\le E-d_0 w\). Using \(C_*\le1\) gives
+\begin{align*}
+ 4+y^2-v^2-4C_*y
+ &\ge (a^2-d_0^2)w^2+2\bigl(a(s-2)+E d_0\bigr)w\\
+ &= (a^2-d_0^2)w^2+2(a-d_0)\eps w\ge0 .
+\end{align*}
+Consequently all successful phases lie in one cap of relative length at most \(\arccos(C_*)/\pi\) for every reference-correct output. Averaging proves the matching lower bound.
+\end{proof}
+
+Figure~\ref{fig:pair} illustrates the two thresholds. At \(2E+\eps=1\), the complex cap has \(C_*=1\). At \(E=1\) verified atoms become safe. When \(m=0\), unit completions have zero tail and require exact reproduction. The complex risk is then \(\rho P_2\) even under (I).
+
+The same values hold under (I) in the first row, for real inputs in the last row, and for complex inputs when the last row is unclipped. The lower bounds in these cases did not use correctness at the reference. The small-tolerance contradiction and the clipped complex bound do use it. At zero tolerance Theorem~\ref{thm:zero} equates the contracts as well. Section~\ref{sec:issue} treats the remaining cases, giving a strict improvement and an exact game characterization in the low-tolerance complex regime. A general closed form there remains open.
+
+\paragraph{All output caps under (C).}
+Keep the uniform reference, $k=n-2$, $e=0$ and measure risk in units of $\rho P_2$. Suppose first $r<n$. Put
+\[
+ t=(1+\eps)(n-r-1),\qquad M=n-\ell-1,\qquad E=t-M .
+\]
+The reference allowance is $t+1+\eps$, so feasibility is exactly $E+\eps\ge0$ by spectral truncation. If $\ell=0$, only zero is available. Its normalized risk when feasible is one for $t<n$ and zero otherwise. For $1\le\ell\le n-2$ and feasible (C), use the table of Theorem~\ref{thm:pair} with this $E$ when $E\ge0$. If $E<0$ the answer is always one since the best unit-completion loss is $M$. For $E\ge0$ the same proof applies with the disk lemma at rank $\ell$, baseline $M$, and allowances $M+E$ and $M+1+E+\eps$. In particular the guess uses $\ell-1$ outside atoms. When $E\ge1$ simply use $\ell$ verified atoms.
+
+For $\ell\ge n-1$ and $t\ge2$ the $n-2$ verified atoms suffice. If $t=0$ then $r=n-1$ and each unit completion requires exact reproduction. Each such answer has reference loss two, so the complex value is one, and the real value is one for $\eps<1$ and $1/2$ otherwise. In the latter case use the two unit completions with equal probabilities and interpolate the loss bound along each radius. Finally if $r=n$, feasibility requires $\ell=n$ and correctness forces the reference itself, giving value one.
+
+\paragraph{One additional output rank.}
+The remaining case is $n\ge3$, $r=n-2$, $\ell\ge n-1$, $t=1+\eps\in[1,2)$. Under either contract the exact values are
+\begin{equation*}\tag{R}\label{eq:extra-rank}
+ \frac{\val}{\rho P_2}=
+ \begin{cases}1/2&\text{real},\\1-\gamma&\text{complex},\end{cases}
+ \qquad \gamma=\frac1\pi\arcsin(t/2).
+\end{equation*}
+Write $B'=J^*BJ$ and $c=B'_{12}+\overline{B'_{21}}$. Testing against $JZ(\xi)J^*$ for $|\xi|=1$ and maximizing the real pairing gives $\norm{A_z-B}_*\ge|2z-c|$ at every rank. Opposite unit signs cannot both succeed since $2t<4$. Any successful unit phase forces $c\ne0$ and
+\[
+ \operatorname{Re}(z\bar c)/|c|
+ \ge (4+|c|^2-t^2)/(4|c|)\ge\sqrt{4-t^2}/2 .
+\]
+This bounds the arc length without a reference constraint. Conversely use all $n-2$ verified atoms and the preceding rank-one guess with $s=\sqrt{4-t^2}$, now possibly below one. The two eigenvalues of the difference on the pair give exact loss $\max\{2-s,|2z-su|\}$. Since $2-s\le t$, the guess realizes the whole arc at unit amplitude. The reference loss is at most $2\le2t$, so convexity covers each radius. The same averaging and omission argument proves \eqref{eq:extra-rank}.
+
+For example $n=3$, $\ell=2$, $r=1$, $\eps=0$ gives complex risk $5\rho/18$. Taking $\eps=2\sin(7\pi/15)-1$ gives $\gamma=7/15$. For $\ell=r=n-2$ the angle varies continuously from zero to a limit of $1/6$ as $\eps$ runs from $1/3$ to one from below. We retain the equal-rank hypotheses for the next results on optimal outputs.
+
+\subsection{When is a finite optimal law possible?}
+
+\begin{corollary}[A phase criterion]\label{cor:atoms}
+For complex inputs in the last row of Theorem~\ref{thm:pair}, put $\gamma=\arccos(C_*)/\pi$. Under (C), a finitely supported optimal action law exists if $\gamma$ is rational. If $\gamma$ is irrational, every optimal action law in \eqref{eq:game} is atomless. This dichotomy also holds under (I) when $s_*=\sqrt{4-E^2}$, including the tie.
+
+The values in Example~\ref{ex:three} hold for both contracts. Every optimal law in its complex instance is atomless, and the rational games of Corollary~\ref{cor:qe} need not reach their limit at any finite stage.
+\end{corollary}
+\begin{proof}
+Let $N=\binom n2$. If $\gamma=h/L$ with integers $0\le h<L$, choose the omitted pair uniformly and use weight $s_*$ (or $s$ in \eqref{eq:extra-rank}) with a uniform guess among the $L$th roots of unity. Every closed success arc at unit amplitude contains at least $h$ guesses. The successful guesses stay correct along the entire radius by convexity, and all are correct at the reference. This gives the optimal risk, also when $h=0$.
+
+Suppose $\gamma$ is irrational. Fix an optimal law and let $p_j$ be the probability that the mask misses pair $j$. An action missing $j$ can succeed at unit amplitude only in a closed arc of fraction $\gamma$ by \eqref{eq:arc}. Averaging over phases gives
+\[
+ (1-\gamma)p_j\le(1-\gamma)/N .
+\]
+Since $\sum_j p_j\ge1$, every $p_j=1/N$. At every fixed phase on $j$, the mass missing $j$ and succeeding there is at least $\gamma p_j$.
+
+Suppose an action has point mass $w>0$ and choose a pair $j$ it misses. On a rotated regular $L$-point grid every arc of fraction $\gamma$ contains at most $u=\lceil L\gamma\rceil$ points. Choose the rotation so the arc for this action contains at most $u-1$. This is possible because the mean count over rotations is $L\gamma<u$. Summing the required successful masses on this grid gives
+\[
+ L\gamma p_j\le u p_j-w .
+\]
+But $u-L\gamma$ can be arbitrarily small. By the pigeonhole principle positive multiples of $\gamma$ come arbitrarily close to an integer. If one lies just above an integer with excess $\xi$, multiply it by $\lfloor1/\xi\rfloor$ to approach an integer from below. This contradicts $w>0$. On a compact metric space an atom contains a point of positive mass, by successive finite covers with closed sets of shrinking diameter and retaining full atom mass in one set at each step.
+
+In Example~\ref{ex:three}, $m=1$, $E=1/2$, $1+E+\eps=2>\sqrt{4-E^2}$. Formula~\eqref{eq:uniform} gives $1/3$ for the uniform detector. Theorem~\ref{thm:pair} gives the two optimal values with $\gamma=\arcsin(1/4)/\pi$. If this fraction were rational, $\zeta=\exp(i\pi\gamma)$ would be a root of unity and $(\zeta-\zeta^{-1})/i=1/2$ a rational algebraic integer. This is impossible, as in the usual proof of Niven's theorem \cite{niven}. The normalized complex risk is irrational and differs from every finite rational game value.
+\end{proof}
+
+\paragraph{All optimal phase laws and outputs.}
+There is a stronger conclusion in the complex regime of Corollary~\ref{cor:atoms} when $\gamma>0$. We use (C), or (I) when $s=s_*=\sqrt{4-E^2}$, including the tie. Work in the normalized game \eqref{eq:game} and scale the diagonal to one as above. An action law is optimal if and only if the following conditions hold up to null sets.
+\begin{enumerate}
+\item Exactly one pair is missed, uniformly among the $N=\binom n2$ pairs.
+\item Off this pair the output is an orthogonal projection of rank $r-1$, with no cross terms to the pair. On the pair it is
+\[
+ B_2=\begin{pmatrix}t&su/2\\s\bar u/2&\bar t\end{pmatrix},
+ \qquad |u|=1,\quad |t|=s/2,\quad |1-t|\le E/2.
+\]
+\item Given each missed pair, the law of $u$ is invariant under multiplication by $\exp(2\pi i\gamma)$. For irrational $\gamma$ it is uniform on the circle. For $\gamma=a/q$ in lowest terms it is a mixture of uniform laws on rotated regular $q$-gons.
+\end{enumerate}
+The projection and $t$ may depend on the phase. The admissible block need not be Hermitian.
+
+\emph{Necessity of the phase law.}
+The averaging argument for $p_j$ above applies also at rational $\gamma$. It gives the first condition and, conditional on each miss, success probability at least $\gamma$ at every unit phase. Each action's closed success set on the circle lies in a closed arc of length $\gamma$ in turns. Equality of the averages forces almost every such set to be a full arc, since any proper closed subset loses positive length. Its midpoint is measurable by normalizing the first circular moment of the jointly Borel success indicator. This moment is nonzero since $0<\gamma<1$.
+
+Let $\mu$ be the conditional law of the starting point in $\R/\mathbb Z$. On the periodic lift put $F(x)=\mu([x-\gamma,x))$. This agrees with the closed arc mass except at the countably many possible atoms. Thus $F=\gamma$ almost everywhere and, by left continuity, everywhere. For $x<y$ we have
+\[
+        F(y)-F(x)=\mu([x,y))-\mu([x-\gamma,y-\gamma)).
+\]
+Thus $\mu$ and the midpoint law are invariant under rotation by $\gamma$. For irrational $\gamma$ density of the rotations gives invariance under every rotation by continuity on continuous tests. For rational $\gamma$, average over the $q$ rotations to obtain the stated mixture.
+
+\emph{Equality in the disk bound.}
+Consider an action attaining a full arc. In the notation of \eqref{eq:arc} we must have $h=1$ and $y=s$. Indeed $v<E$ for $h<1$, so the arithmetic-geometric mean bound in the unclipped case and the estimate for $y\le s$ in the clipped case force $h=1$, then $y=s$. In the clipped case $y>s$ gives strict inequality since $\gamma>0$ implies $a>d_0$. It follows that $b=0$ and $c=su$ for the arc midpoint $u$.
+
+Rotate coordinates so $u=1$. At either endpoint $z$ the lower bound in Lemma~\ref{lem:disk} equals the allowed loss $m+E$. Thus $\tr X=m$ in its proof. The branch $J^*PJ=0$ would give trace at least $m+1$. Consequently $X$ is a rank-$m$ projection orthogonal to the pair. Write
+\[
+        \xi=(2z-s)/E,\qquad D=X+JZ(\xi)J^*,\qquad R=A_z-B .
+\]
+Here $E>0$, $|\xi|=1$ and $\operatorname{Im}\xi\ne0$. Equality in $\operatorname{Re}\tr(DR)\le\norm R_*$ forces $D$ to interchange the left and right singular vectors for each positive singular value. Indeed the real inner product for each such term must equal one, and $D$ is a Hermitian contraction. Hence $R=D^2RD^2$ and $DR\succeq0$. From $XDR=XR=X$ we get $DRX=X$, hence $RX=X$. Thus $B$ vanishes on the range of $X$, equals the identity on the remaining $r-1$ directions outside the pair and has only a block of rank at most one on the pair.
+
+Hermiticity of $DR$ gives $(B_2)_{22}=\overline{(B_2)_{11}}$ and $\bar\xi(z-(B_2)_{12})\in\R$. Since $c=s$, the off-diagonal entries are $s/2+w$ and $s/2-\bar w$. The imaginary part of the zero determinant forces $w$ real. Then $\bar\xi w\in\R$ gives $w=0$. The determinant yields $|t|=s/2$, and positivity of the pair block of $DR$ gives $|1-t|\le E/2$.
+
+\emph{Sufficiency.}
+Undo the rotation. The proposed block has rank one and nuclear norm $s$, so the full output obeys the norm cap. On the pair the loss for $|z|\le1$ is
+\[
+               \max\{2|1-t|,\,|2z-su|\},
+\]
+as follows by adding the singular values using the Frobenius norm and the absolute determinant. The allowance after subtracting $m$ is $E+(1+\eps)(1-|z|)\ge E$. Thus success on the entire disk agrees with the canonical guess $t=s/2$, including success at the reference. Conversely rotation invariance makes $F$ constant by the interval identity. Its mean is $\gamma$, so each closed arc of that length has mass at least $\gamma$, even at atoms. The radial argument in Theorem~\ref{thm:pair} proves optimality.
+
+\paragraph{Optimal complex outputs with one additional rank.}
+In \eqref{eq:extra-rank} use $t=1+\eps$ and $s=\sqrt{4-t^2}$. The argument for the phase law applies verbatim under both contracts. There is again exactly one uniformly missed pair, and the conditional law of $u$ is invariant under rotation by $\gamma$. Off the pair the output must equal the identity, with no cross terms. The full list of pair blocks is
+\[
+ B_2=\begin{pmatrix}
+ b&u(s/2+i\nu)\\
+ \bar u(s/2+i\nu)&\bar b
+ \end{pmatrix},\qquad \nu\in\R,\qquad
+ |1-b|^2+\frac{2+s}{2s}\nu^2\le t^2/4 .
+\]
+For $\ell=n-1$ impose also $\nu=0$ and $|b|=s/2$.
+
+Indeed a full arc forces $c=su$ by equality in the angular bound. Rotate to $u=1$. At the endpoints $2z-s=\pm it$ and the dual contraction $JZ(\pm i)J^*$ attains the nuclear norm. In a singular value decomposition of the residual every positive term must saturate the contraction. Both singular vectors then lie on the pair and the right vector equals $Z(\pm i)$ times the left there. Thus $Z(\pm i)$ times the pair residual is positive semidefinite. Hermitian symmetry gives the displayed form.
+Put $G=|1-b|^2+\nu^2$, $x=z-s/2$, $\alpha=\operatorname{Re}x$. The squared loss is
+\[
+ 2(G+|x|^2)+2\sqrt{(G-|x|^2)^2+4\nu^2\alpha^2}.
+\]
+At the endpoints success requires $G\le t^2/4$. On the rest of the unit arc $t^2/4-|x|^2=s\alpha>0$, so squaring reduces success to $\nu^2\alpha\le s(t^2/4-G)$. The strongest constraint is at $\alpha=1-s/2$, giving exactly the asserted inequality. The reference loss is at most $2\sqrt{G+s^2/4}\le2$, which also ensures the norm cap by the triangle inequality. Interpolation proves sufficiency along the radii. Finally $\det B_2=|b|^2-(s/2+i\nu)^2$, giving the rank restriction.
+
+\paragraph{A finite budget of actions.}
+In the complex regime of the phase criterion or of \eqref{eq:extra-rank}, restrict the normalized law in the compact game to at most $L\ge1$ actions with arbitrary probabilities. Count mask--output pairs, excluding the separate issuance coin. Put $N=\binom n2$ and define
+\[
+ a_j=\max_{1\le q\le j}\frac{\lfloor q\gamma\rfloor}{q},
+ \quad b_j=(1-a_j)^{-1}\quad(j\ge1),\qquad b_0=0.
+\]
+Then the restricted normalized risk is
+\[
+ V_L=\left(\max_{\substack{j_1,\ldots,j_N\ge0\ {\rm integers}\\
+                    \sum_i j_i\le L}}\sum_{i=1}^N b_{j_i}\right)^{-1}.
+\]
+Here (I) denotes issuance alone. The formula includes (I) in the same unclipped range as the phase criterion.
+
+First, with $j$ weighted closed arcs of length $\gamma$ on the unit circle in turns and total weight one, the largest possible minimum covered weight is $a_j$. Equally weighted, equally spaced starts for a maximizing $q$ attain it. For the upper bound combine coincident starts and denote the guaranteed weight by $a$. If $a>0$, immediately before each start $x$ the preceding starts in $[x-\gamma,x)$ have weight at least $a$. Here one takes the limit from the left, so a start at $x-\gamma$ counts. Step backwards to the earliest start in this interval, using periodic lifts. Following this rule modulo one gives a cycle of $q\le j$ steps. The traversed intervals concatenate to $h$ whole turns, for an integer $h\le q\gamma$. Their total weight is $h$, counting multiplicity, so $qa\le h$. This proves the assertion, including the case of zero guarantee.
+
+Assign each action to one pair it misses, even if it misses several. In group $i$ of size $j_i>0$ and mass $p_i$, enclose the successful unit phases of each action in an arc of length $\gamma$ by the applicable disk bound. Some fixed phase forces failure mass at least $p_i(1-a_{j_i})$ from this group alone. Summing $p_i\le V b_{j_i}$ for a law of risk $V$ gives the lower bound. Conversely choose a maximizing allocation and use masses $V_L b_{j_i}$. For each nonempty group omit only that pair and use weight $s_*$ (or $s$ in \eqref{eq:extra-rank}) with the equally spaced phases above. Correctness extends along each successful radius by convexity. A nondiagonal input can match only one group, and all groups are correct at the reference.
+
+In particular for $\gamma=h/q$ in lowest terms the minimum support of an optimal law is exactly $Nq$. In the three-coordinate example $\gamma=\arcsin(1/4)/\pi$ is between $1/13$ and $1/12$ since $\sin(\pi/13)<\pi/13<1/4<\sin(\pi/12)$. Here $V_L=1/3$ for $3\le L\le14$, $V_{15}=12/37$ and $V_{39}=4/13$. Indeed $b_j=1$ for $1\le j\le12$, $b_{13}=13/12$ and every $b_j\le12/11$.
+
+\subsection{From nearly optimal actions to arc constraints}\label{sec:phase-stable}
+
+Use the complex uniform problem with $k=n-2$, $e=0$. We consider three cases, each with positive arc length $\gamma$ in turns.
+\begin{itemize}
+\item Equal ranks under (C) in the last row of Theorem~\ref{thm:pair}.
+\item Equal ranks under (I) in that row when $s_*=\sqrt{4-E^2}$, including the tie.
+\item The extra rank in \eqref{eq:extra-rank}, under either contract.
+\end{itemize}
+In the first two cases $\gamma=\arccos(C_*)/\pi<1/6$. Together the models realize every $0<\gamma<1/2$. We use two facts just proved. For each missed pair the successful unit phases of any admissible answer fit in a closed arc of length $\gamma$. Conversely, each such arc is realized by a reference-correct answer that succeeds on the whole sector, including every smaller radius.
+
+Consider a normalized action law as in \eqref{eq:game}. Write $M=\binom n2$. Let $w_j$ be the probability of missing pair $j$, counting all misses, and put $P=\sum_j w_j\ge1$. Conditional on missing $j$, let $\mu_j$ be the law of the start of a measurably chosen enclosing arc. Use start zero for the empty success set. Otherwise one possible choice takes the least representative on $[0,1]$, lifts the set within $\pm\gamma$ of it and takes the leftmost point. Enclosure and $\gamma<1/2$ ensure that this works. The extrema are measurable since the success condition is closed on each compact action component times the circle. Indeed, intersection with compact intervals is tested by compact projection, and intervals with variable endpoints are handled by limits of nested rational outer approximations.
+
+Measure distances on $\R/\mathbb Z$ by shorter arcs in turns. Let $d_\gamma(\mu)$ denote the infimum of the Wasserstein distance $W_1$ to probability laws invariant under rotation by $\gamma$. Write
+\[
+ e(\mu)=\gamma-\inf_t\mu([t,t+\gamma]),\qquad
+ \overline d=\frac1P\sum_{j:w_j>0}w_jd_\gamma(\mu_j).
+\]
+The deficit $e(\mu)$ is nonnegative by averaging. The infimum is unchanged for half-open arcs. For example, shifting a closed arc slightly to the right gives $(t,t+\gamma]$ in the limit, and each half-open arc is contained in the corresponding closed arc. This deals also with atoms.
+
+\begin{proposition}[From matrix actions to arc laws and back]\label{prop:transfer}
+Fix a normalized risk cap $V\ge (1-\gamma)/M$. Every law of risk at most $V$ satisfies
+\[
+     w_j(1-\gamma+e(\mu_j))\le V\qquad (w_j>0).
+\]
+Thus $s_j=w_j/P$ sum to one, obey the analogous cap $V/P$ and preserve the mean distance. Conversely, any nonnegative masses of sum one and start laws satisfying
+\[
+       s_j(1-\gamma+e(\mu_j))\le V\qquad(s_j>0)
+\]
+can be realized at risk at most $V$ with one missed pair per action. In particular the supremum of $\overline d$ equals the maximum of $\sum_{j:s_j>0}s_jd_\gamma(\mu_j)$ subject to these row constraints.
+\end{proposition}
+\begin{proof}
+On a unit completion on pair $j$, each action missing $j$ and having an enclosing arc excluding this phase fails. Taking the worst phase gives the first inequality, even if some phases inside an enclosing arc also fail. Division by $P$ preserves the mean by definition.
+
+Conversely choose $j$ with probability $s_j$, observe all columns other than its endpoints and draw an arc start from $\mu_j$. On agreement use the realizing action for this arc. Any nondiagonal input can agree only for one choice of $j$ and must then have a single nonzero pair. The whole sector succeeds, giving failure probability at most the row cap. The diagonal succeeds as well. This new law has the stated statistic, since the successful unit phases of a realizing action fill precisely its arc. Independent issuance at rate $\rho$ on a match restores the original risk scale. Existence of a maximizing row law follows from compactness of the probability laws, continuity of the distance and weak closedness of the lower bounds on closed-arc mass.
+\end{proof}
+
+\paragraph{What small excess controls.}
+Put $V=(1-\gamma+\delta)/M$ with $0\le\delta\le1$. The inequalities and $P\ge1$ imply
+\[
+ \frac1M-\frac{(M-1)\delta}{M(1-\gamma)}
+ \le w_j\le\frac1M+\frac{\delta}{M(1-\gamma)},\qquad
+ \Pr(\text{multiple misses})\le P-1\le\frac{\delta}{1-\gamma}.
+\]
+The last probability refers to the normalized action law. The companion circle result \cite[Section~9]{lpOrbit} gives
+\[
+ \tfrac18\mathcal D_\gamma(\delta)\le\sup\overline d
+ \le\tfrac12\mathcal D_\gamma(\delta),\qquad
+ \mathcal D_\gamma(\delta)=
+ \sup_{\substack{q\in\mathbb N,\ q\ge1\\ t_q>0}}
+ \min\{1/q,\delta/t_q\},\qquad
+ t_q=\operatorname{dist}(q\gamma,\mathbb Z).
+\]
+The lower factor is sharp at each fixed admissible matrix order, and the upper factor is sharp uniformly in the order, even in the unclipped equal-rank problem. At rational $\gamma=a/h$ in lowest terms let $1\le u<h$ satisfy $ua\equiv1\bmod h$. The supremum grows as $\lfloor h^2/4\rfloor\delta/h$ through $\delta=1/(uh)$ and saturates at $\lfloor h^2/4\rfloor/h^2$ from $\delta=\gamma$ onward. Between these ranges the number of pairs can matter. For instance at $\gamma=7/15$, $M=3$ and $\delta=1/7$ the shortfall from the concave envelope is $2/1575$ in units of phase distance \cite[Section~10]{lpOrbit}. These estimates concern the enclosing phase laws. They give no bound on the norm distance from an output matrix to an optimizer.
+
+\paragraph{Other budgets leaving one unread pair.}
+For $0\le k\le n-2$ and $e=\binom{n-k}2-1$, the values in Theorem~\ref{thm:pair} and the transfer in Proposition~\ref{prop:transfer} hold unchanged. Every list misses at least one pair, and any chosen pair can be the only miss. Read $k$ columns outside it and all remaining pairs except that pair. These are the only properties of the budget used in the lower bounds and in the realizing actions. In particular, under the hypotheses of the transfer, normalizing by the expected number of misses works as before.
+
+More generally take (C), the uniform diagonal and equal ranks as in Theorem~\ref{thm:window}. Keep its notation $q,M$. Suppose $0<q<M$, $E=(n-r-1)\eps<1$ and the tolerance is outside the equality ranges there. Set $\lambda=1/2$ for real inputs and $\lambda=\arccos(C_*)/\pi$ for complex inputs. Then
+\[
+ (1-\lambda)\,\rho q/M\ \le\ \val_{\rm C}\ <\ \rho q/M .
+\]
+Indeed each reference-correct answer succeeds on at most a fraction $\lambda$ of the two signs or of the unit circle at each missed pair by the proof of Theorem~\ref{thm:pair}. Average over the pairs and signs or phases in the compact game of Theorem~\ref{thm:compact}. The strict inequality is Theorem~\ref{thm:window}. The lower bound is attained whenever $q=1$ by the preceding observation.
+
+\section{When only issuance is required}\label{sec:issue}
+
+Keep the hypotheses of Theorem~\ref{thm:pair}, now with contract (I). Set
+\[
+ N=\binom n2,\qquad a=(m+1)\eps,\qquad b=1+\eps,\qquad V_{\rm I}=\val_{\rm I}/\rho .
+\]
+Here $\val_{\rm I}$ denotes the optimal joint risk. Apply Theorem~\ref{thm:compact} first, so all probabilities below refer to Borel action laws. The normalization divides by the required issuance rate alone. A wrong answer on the diagonal costs its full probability, since \emph{every} mask matches there. In contrast, a nonzero completion on a single pair matches a uniformly omitted pair with probability $1/N$.
+
+\subsection{A staircase for real inputs}
+
+\begin{theorem}[Real issuance-only risk]\label{thm:real-I}
+For real inputs, $m\ge1$ and $0<(2m+1)\eps<1$, put
+\begin{equation}\label{eq:stair}
+ f(x)=\frac{2a+(1-\eps)x}{b},\qquad
+ t_0=0,\qquad t_{j+1}=f(t_j).
+\end{equation}
+Let $K$ be the unique integer with $t_K<1\le t_{K+1}$. Then
+\[
+                   V_{\rm I}=\frac{2K}{2KN+1}.
+\]
+In all other real cases the two contracts have equal value.
+\end{theorem}
+
+\begin{proof}
+Here $t_1<1$ and $t_j=(m+1)(1-((1-\eps)/b)^j)$ increases to $m+1>1$, so $K\ge1$ is well defined.
+
+\paragraph{Two amplitudes.}
+Choose an output $B$ and let $Q$ project onto its range, $P=I-Q$. For $x=|z|\le y=|w|$, use the dual contractions $P-Q$ on $A_z-B$ and $I$ on $A_w-B$. Since $PB=0$, the terms in $B$ cancel in the sum of the real traces. This gives
+\[
+ \tfrac12(\norm{A_z-B}_*+\norm{A_w-B}_*)
+ \ge \tr P-\tr(QJZ(z)J^*)\ge m+1-x ,
+\]
+where the positive part of $JZ(z)J^*$ has trace $x$. Comparing with the targets $m+1+a-bx$ and $m+1+a-by$ shows that two successes require $y\le f(x)$. In particular success at zero excludes success above $t_1$.
+
+\paragraph{A finite adversary.}
+Test the diagonal and, on each pair, both signs at all $K$ radii
+\[
+     v_j=t_j+1-t_K,\qquad 1\le j\le K .
+\]
+These lie in $(t_1,1]$ and $v_{j+1}-f(v_j)=2\eps(1-t_K)/b>0$. A fixed output succeeds at most at one of these radii on a given pair. Two successes at opposite signs there would imply success at zero by convexity and the larger target at zero.
+
+Every action misses at least one pair. If correct on the diagonal it fails all $2K$ tests on that pair. Otherwise it fails the diagonal and at least $2K-1$ of those tests. Averaging the $2KN+1$ fixed inputs proves the lower bound.
+
+\paragraph{Matching answers.}
+Omit a pair uniformly, reading all other columns and abstaining on disagreement with the diagonal. Use $r-1$ isolated atoms and a signed rank-one guess on that pair as in Theorem~\ref{thm:pair}, now allowing weights $s>2$. On the matching sign at radius $t$ the loss is $m+1-t+|1+t-s|$. Thus success is equivalent to
+\[
+ 1-a+bt\le s\le U(t),\qquad U(t)=1+a+(1-\eps)t.
+\]
+The weight $s_j=U(t_j)$ covers $[t_j,t_{j+1}]\cap[0,1]$ since $U(t_j)=1-a+bt_{j+1}$. These weights satisfy $s_j<2+E$ for $0\le j\le K$. In the original units the nuclear norm is $(r-1+s_j)/n\le1$, since $E\le m=n-r-1$.
+
+Independently of the omitted pair, draw one of $2KN+1$ equally likely labels. Use one label for each of the $2K$ signed guesses with $j\ge1$. Split the remaining labels between the two signs at $j=0$, giving each at least one since $N\ge3$. On the diagonal exactly the first $2K$ labels fail. On any other input at most one omitted pair can match, and at least one label then succeeds. Thus the risk on such an input is at most $(1-1/(2KN+1))/N$, proving equality.
+
+For $m=0$ and $0<\eps<1$ the same lower test works for every finite $K$ since $t_K<1$. The limit gives $1/N$, attained under (C). Zero tolerance follows from Theorem~\ref{thm:zero}, and the other cases follow from Theorem~\ref{thm:pair} and its discussion.
+\end{proof}
+
+For instance, take three coordinates, $r=1$ and $\eps=1/4$. The first breakpoints are $0,4/5,32/25$. At $\rho=1$ the risk is $2/7$ under (I) and $1/3$ under (C).
+
+\subsection{A mixture for complex inputs}
+
+\begin{theorem}[Clipped complex case]\label{thm:clipped-I}
+Assume complex inputs, $m\ge1$, $E<1$, $2E+\eps\ge1$ and
+\[
+         s_0=1+a<s_1=\sqrt{4-E^2}.
+\]
+Put $\alpha=\arccos(C_*)/\pi$ for the cap of Theorem~\ref{thm:pair} and $\beta_1=\arcsin(E/2)/\pi$. Then
+\[
+                 V_{\rm I}=\frac{1-\alpha}{N+\beta_1-\alpha}.
+\]
+\end{theorem}
+\begin{proof}
+Let an action law have worst failure probability $v$ and mass $p$ of incorrect answers at the diagonal. Clearly $v\ge p$. For an omitted pair and a uniform unit phase, a reference-correct action succeeds on at most a fraction $\alpha$. Without that requirement the arithmetic-geometric mean bound in \eqref{eq:arc} gives at most $\beta_1$. Since $s_0<s_1$, strict AM--GM at $s_0$ gives $\beta_1>\alpha$. Averaging over pairs and phases, using at least one missed pair per action, gives
+\[
+ Nv\ge(1-p)(1-\alpha)+p(1-\beta_1)
+ \ge1-\alpha-v(\beta_1-\alpha).
+\]
+This proves the lower bound.
+
+For the upper bound put $p=(1-\alpha)/(N+\beta_1-\alpha)$. Use the uniform omission and mismatch rule, with the phase guess of Theorem~\ref{thm:pair}. Draw a uniform phase and independently take weight $s_1$ with probability $p$, otherwise $s_0$. Both weights lie in $[2-E,2]$, so the outputs satisfy the norm bound. Only $s_1$ fails on the diagonal.
+
+At radius $0<t\le1$ the allowed loss on the pair is $R=s_0-bt\ge E$. The two eigenvalues of the pair residual are $(2-s\pm|2z-su|)/2$ for guessed phase $u$. The sum of their absolute values is $\max(2-s,|2z-su|)$. As $2-s\le R$, the success fraction $g_s(t)$ is the arccosine divided by $\pi$ of $c_s(t)$ clipped to $[-1,1]$, where
+\[
+            c_s(t)=\frac{4t^2+s^2-(s_0-bt)^2}{4st}.
+\]
+Write $C=4-b^2>0$ and $d=s_1^2-s_0^2=C-2Es_0\in(0,C)$. Then
+\[
+ c_{s_0}(t)=b/2+Ct/(4s_0),\qquad
+ c_{s_1}(t)-c_{s_1}(1)=\frac{(1-t)(d/t-C)}{4s_1}.
+\]
+On $[d/C,1]$ both success fractions are at least their endpoint fractions $\alpha,\beta_1$. On $(0,d/C]$,
+\[
+ c_{s_0}(t)\le c_{s_0}(1)-E/2\le 1-E/2
+ \le 1-E^2/2=\cos(2\pi\beta_1).
+\]
+Hence $g_{s_0}(t)\ge2\beta_1$. Since $p\le1/N\le1/3$, even $(1-p)2\beta_1$ is at least $(1-p)\alpha+p\beta_1$. At every nonzero radius the conditional failure is therefore at most $1-(1-p)\alpha-p\beta_1=Np$. At most one omitted pair can match, which gives worst risk at most $p$.
+\end{proof}
+
+At $s_0=s_1$ both formulas agree and the single reference-correct weight suffices. For $n=3$, $r=1$, $\eps=1/3$ and $\rho=1$, the clipped formula gives $1/(3+\arcsin(1/6)/\pi)\approx0.32751445$, while (C) gives $1/3$.
+
+\subsection{Three possibilities for optimal randomization}
+
+\begin{theorem}[Two arc lengths]\label{thm:two-arcs}
+Under the hypotheses of Theorem~\ref{thm:clipped-I}, write $p=V_{\rm I}$.
+A finitely supported optimal Borel action law exists exactly when $p$ is rational.
+An optimal law with at least one atom exists exactly when
+\begin{equation}\label{eq:cycle}
+ A\alpha+B\beta_1\in\mathbb Z
+ \quad\text{for some }A,B\in\mathbb Z_{\ge0},\quad A+B>0 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Equality in the unit-phase lower bound forces diagonal error mass $p$, exactly one missed pair almost surely, and equality in both arc bounds almost surely. Indeed each extra missed pair adds a failure fraction at least $1-\beta_1>0$ to the summed lower bound. For each pair its failure mass must be $p$ for almost every unit phase. Since the mass omitting it is fixed, its success coverage is constant almost everywhere.
+
+Identify phases with $\R/\mathbb Z$. A successful set at radius one lies in a closed arc of length $\alpha$ or $\beta_1$ according to diagonal correctness, so at equality it agrees with such an arc up to null sets. The center of a positive-length arc is the argument in turns of the integral of $e^{2\pi i t}$ against the success indicator. This is Borel in the action by integration. Give a zero-length arc any fixed center.
+
+The measures of starts and ends coincide. Indeed the integral of a smooth periodic derivative over a directed arc is the test function at its end minus its value at its start. Integrating against the law gives zero by constant coverage. Smooth periodic tests determine the measures. A point mass therefore gives a directed edge of positive mass in a balanced flow on the circle. The vertices reachable from its end by finite paths of positive-mass edges form a countable set, since there are only two step lengths. No flow can leave it, as each of its countably many vertices has at most two outgoing arcs and all outgoing atoms stay in the set. Balance forbids positive flow into it, so it must contain the initial vertex. This yields a cycle, including a possible loop, proving \eqref{eq:cycle}.
+
+If the law is finite, decompose its flow into cycles by subtracting the least edge mass on each successive cycle until no edge remains. Two linearly independent cycle count vectors force both lengths rational by \eqref{eq:cycle}, hence $p$ rational. Otherwise all cycles have the same rational second-edge fraction $B/(A+B)$, which must be $p$.
+
+Conversely take a relation in \eqref{eq:cycle}. Place the indicated arcs consecutively on the circle. The closed arcs cover every point at least $A\alpha+B\beta_1$ times, counting multiplicity. For each omitted pair in the optimal construction fix a small $\delta>0$. Remove masses $A\delta$ and $B\delta$ proportionally from the respective uniform phase measures and place mass $\delta$ at each corresponding arc center. The two type totals are preserved. A zero-length edge costs no coverage. On $[d/C,1]$ the successful arcs about each chosen center contain their unit-radius arcs. On $(0,d/C]$ the strict slack
+\[
+ (1-p)2\beta_1-((1-p)\alpha+p\beta_1)>0
+\]
+protects any sufficiently small change, by the bound in Theorem~\ref{thm:clipped-I}. Diagonal correctness probabilities are unchanged.
+
+Finally if $p=B/(A+B)$ with positive integers $A,B$, the balance equation gives $A\alpha+B\beta_1=A-(N-1)B$. Use this cycle with equal mass on its edges and average over $J$ equally spaced rotations. This preserves the coverage guarantee on $[d/C,1]$. At smaller radii each edge's rotated copies lose at most $1/J$ in success fraction relative to uniform rotation, so a large enough $J$ suffices by the same slack. This law is finite.
+\end{proof}
+
+At $n=3$, $r=1$ and $\eps=1/3$ we have $\alpha=0$ but $\beta_1$ irrational since $2\sin(\pi\beta_1)=1/3$, by the algebraic integer argument of Corollary~\ref{cor:atoms}. Thus a law with atoms is possible although no finite law is optimal.
+
+\subsection{The scalar game at low complex tolerance}\label{sec:radial}
+
+Assume complex inputs, $m\ge1$ and $0<(2m+1)\eps<1$. Use $t_1=2a/b$, $s_0=1+a$, $s_1=\sqrt{4-E^2}$, $C=4-b^2$, $\beta_1=\arcsin(E/2)/\pi$ and $t_\star=(s_1^2-s_0^2)/C$. In unit-diagonal scale the target on $A_z$ is $m+R_t$ at $t=|z|$, where
+\[
+ R_t=s_0-bt,\qquad L(t)=2-R_t,\qquad U(t)=2t+R_t.
+\]
+In particular $L(t_1)=s_0$. We first reduce an arbitrary complex answer to one rank-one guess on the pair and $r-1$ isolated atoms. The reduction preserves all successes beyond a given radius at once.
+
+\begin{lemma}[Compression to one pair]\label{lem:pair-compress}
+Fix a pair and a complex matrix $B$ of rank at most $r$. There exist $0<\sigma\le2$ and $|u_*|=1$ such that whenever $|z|\le1$, $R_{|z|}<1$ and $\norm{A_z-B}_*\le m+R_{|z|}$,
+\[
+                   \max(2-\sigma,|2z-\sigma u_*|)\le R_{|z|}.
+\]
+If any such success has $|z|>t_1$, then $\sigma>s_0$.
+\end{lemma}
+\begin{proof}
+Suppose there is at least one such success. Extend the range of $B$ to a subspace of dimension $r$ and let $Q$ be its orthogonal projector, $P=I-Q$. Choose an orthonormal eigenbasis $u,v$ for the compression of $Q$ to the pair, with eigenvalues $h\ge j$. Write the pair perturbation $JZ(z)J^*$ in that basis as
+\[
+                  \begin{pmatrix}\xi&\omega\\\bar\omega&-\xi\end{pmatrix}.
+\]
+The map $z\mapsto(\xi,\omega)$ is a real linear isometry into $\R\times\C$ since $\xi^2+|\omega|^2=|z|^2$. At every success under consideration, with $R=R_{|z|}$,
+\[
+ m+R\ge\tr(PA_z)=m+1-(h-j)\xi.
+\]
+Thus $h>j$, $h>0$, $j<1$ and $\xi>0$.
+
+Put $v_0=Pv/\sqrt{1-j}$ and project onto $W=\operatorname{ran}Q\oplus\C v_0$. The projections of $u,v$ onto $W$ are $Qu,v$. In the orthonormal pair $Qu/\sqrt h,v$ followed by the remaining $r-1$ directions of $W$, the input compression is
+\[
+       \begin{pmatrix}1+h\xi&\sqrt h\,\omega\\
+       \sqrt h\,\bar\omega&1-\xi\end{pmatrix}\oplus I_{r-1}.
+\]
+Write $\lambda=1-h$. On $W^\perp$ the compression of $B$ vanishes and that of $A_z$ is positive semidefinite of trace $m+\lambda\xi$. Discarding the off-diagonal blocks across $W,W^\perp$ cannot increase the nuclear norm, by averaging with conjugation by the reflection across $W$. Therefore the residual compression $F$ on $W$ satisfies
+\[
+                      \norm F_*\le R-\lambda\xi<1 .
+\]
+
+Let $(B_{ij})$ denote the compression of $B$ to $W$ in the two blocks above. Since $B_{22}=I-F_{22}$ is invertible, form
+\[
+      B'=B_{11}-B_{12}B_{22}^{-1}B_{21}.
+\]
+For $r=1$ omit the empty block. The row $v_0^*$ annihilates the compression of $B$, and the first block of $v_0$ is $(0,\sqrt{1-j})^\top$. Elimination therefore gives
+\[
+                 B'=\begin{pmatrix}d&w\\0&0\end{pmatrix},
+                 \qquad s=\operatorname{Re}d .
+\]
+The leading input block minus $B'$ equals $F'=F_{11}+F_{12}(I-F_{22})^{-1}F_{21}$. We claim $\norm{F'}_*\le\norm F_*$. Lift $x$ to $(x,y)$ with $y=(I-F_{22})^{-1}F_{21}x$. Then $F(x,y)=(F'x,y)$. Since $F$ is a contraction, $\norm{F'x}\le\norm x$, so the norm ratio on the lifted vector is at least $\norm{F'x}/\norm x$ for $x\ne0$. Lifting the spaces of the first one and first two right singular vectors of $F'$ proves $\sigma_i(F')\le\sigma_i(F)$ for $i=1,2$ by the singular value min--max principle.
+
+The Hermitian part of $F'$ also has nuclear norm at most $R-\lambda\xi$. Its trace and eigenvalue difference give
+\[
+ 2-s\le R,\qquad
+ ((1+h)\xi-s)^2+|2\sqrt h\,\omega-w|^2\le(R-\lambda\xi)^2.
+\]
+Consequently $R<s\le R+2h\xi$ and $\Delta=\lambda(s-R)/(2h)$ lies in $[0,\lambda\xi]\subseteq[0,R]$. Expanding the squared inequality and dividing by $h$ gives
+\[
+       (2\xi-s-\Delta)^2+|2\omega-w/\sqrt h|^2\le (R-\Delta)^2 .
+\]
+The triangle inequality yields $\norm{2(\xi,\omega)-c}\le R$ with the same $c=(s,w/\sqrt h)$ for all these successes.
+
+Project $c$ onto the image plane of the isometry and restore its length. Each successful vector has positive scalar product with $c$, since $\norm c\ge s>R$. Thus the projection is nonzero and the new vector has at least the original scalar product with every successful vector. The distances weakly decrease. Truncate its length to two if necessary, which also weakly decreases distances since $2|z|\le2$. In the original complex coordinate write the resulting vector as $\sigma u_*$ with $|u_*|=1$. We have $|2z-\sigma u_*|\le R$ and $\sigma=\min(2,\norm c)\ge2-R$. This proves both assertions.
+\end{proof}
+
+For $s\in[s_0,2]$ and $t>0$ the uniform phase guess of weight $s$ has success fraction
+\[
+ g_s(t)=
+ \begin{cases}
+ \displaystyle\frac1\pi\arccos\min\left(1,\frac{4t^2+s^2-R_t^2}{4st}\right),
+                      &s\ge L(t),\\[4pt]
+ 0,&s<L(t).
+ \end{cases}
+\]
+The arccosine argument before clipping is positive since $R_t<s_0$. The trace test $s\ge L(t)$ is essential here.
+
+\begin{theorem}[Radial game]\label{thm:radial-game}
+For complex inputs with $m\ge1$ and $0<(2m+1)\eps<1$,
+\begin{equation}\label{eq:radial-game}
+ V_{\rm I}=\frac1{N+\kappa},\qquad
+ \kappa=\max_{\mu\in\Prob([s_0,2])}\ \inf_{t_1<t\le1}
+                  \int g_s(t)\,d\mu(s).
+\end{equation}
+The maximum exists and $0<\kappa\le\beta_1$.
+\end{theorem}
+\begin{proof}
+For fixed $t$, $g_s(t)$ is upper semicontinuous in $s$ because the trace test includes equality. Its integral is upper semicontinuous in $\mu$ by portmanteau. The infimum preserves this property, so compactness gives a maximizer. The unit phase bound gives $\kappa\le\beta_1$. For positivity, at each $t\in[t_1,1]$ use $s=1+t\in[s_0,2]$. At the matching phase the pair loss $1-t$ is strictly below $R_t$. This guess has success fraction bounded below by a positive constant on a neighborhood of $t$. A finite subcover and a mixture give $\kappa>0$.
+
+For a Borel action law of worst failure probability $v$, write $p\le v$ for the probability of a wrong answer on the diagonal. Choose the first missed pair of each action in a fixed order. Let $f_t(x)$ denote the fraction of phases on that pair for which action $x$ succeeds at radius $t$. It is Borel by integration. For $t>t_1$ the two-amplitude test implies $f_t=0$ on reference-correct actions. By Lemma~\ref{lem:pair-compress} each other action admits a single $s\in[s_0,2]$ with $f_t(x)\le g_s(t)$ at all such radii. Use any $s$ if there are no successes.
+
+If $p>0$, there is one law $\mu$ for which $\int g_s(t)\,d\mu(s)$ dominates the conditional mean of $f_t$ given an incorrect reference answer, simultaneously for all $t>t_1$. Indeed, for finitely many radii, partition the conditional space by the values of $f_t$ rounded into intervals of length $\eta$. Pick a representative and its $s$ per positive cell and use the cell probabilities. This gives each inequality up to $\eta$. The closed superlevel sets have the finite intersection property as $\eta$ tends to zero, so compactness gives all exact inequalities. No measurable choice of compressions is required.
+
+Test a uniformly hidden pair at radius $t>t_1$ with independent uniform phase, counting failures just when the hidden pair is the chosen missed pair. Then $Nv\ge1-p\int g_s(t)\,d\mu(s)$, giving $Nv\ge1-p\kappa\ge1-v\kappa$. For $p=0$ the same bound follows directly.
+
+Conversely, use uniform omission and abstain on mismatch. On agreement use a uniform phase and draw the weight from a maximizing measure with probability $p=1/(N+\kappa)$, taking $s_0$ otherwise. For $t>t_1$ this gives success fraction at least $p\kappa$ on a match. If $t_1\ge t_\star$, choose the point mass at $s_1$, which attains the unit bound $\beta_1$ throughout $[t_\star,1]$ or does better, by the cosine identity in the next corollary.
+
+It remains to cover $0<t\le\min(t_1,t_\star)$, where the fixed weight $s_0$ passes the trace test. Its cosine threshold increases with $t$. If $t_1\le t_\star$, then
+\[
+ 1-c_{s_0}(t_1)=\frac{(1-\eps)(1-t_1)}{2s_0}\ge\frac{E}{2+b}.
+\]
+If $t_1\ge t_\star$, then $(1-2E-\eps)C\le2Es_0b$ and
+\[
+ c_{s_0}(t_\star)=1+\frac{(1-2E-\eps)(1-\eps)}{4s_0}-\frac E2
+ \le 1-\frac{E}{2+b}.
+\]
+Since $1-s_1/2=E^2/(2(2+s_1))\le E/(2+b)$, the fixed weight covers at least fraction $\beta_1$. As $1-p\ge p$, every nonzero match has conditional success at least $p\kappa$. The diagonal failure is at most $p$, and each other input fails with probability at most $(1-p\kappa)/N=p$. All guesses have nuclear norm $(r-1+s)/n\le1$ in original units. Independent thinning gives the required issuance rate.
+\end{proof}
+
+\begin{corollary}[Finite programs with an error bound]\label{cor:radial-lp}
+Restrict the weights in \eqref{eq:radial-game} to a finite grid containing $s_0,2$ with largest spacing $\Delta$. The restricted value $\kappa_\Delta$ is given by a finite linear program and satisfies
+\[
+                \kappa_\Delta\le\kappa
+        \le\kappa_\Delta+\frac1\pi\sqrt{\frac{2\Delta}{t_1}}.
+\]
+\end{corollary}
+\begin{proof}
+For each grid weight, the active interval is given by $L(t)\le s\le U(t)$. There $c_s(t)$ is convex, being a constant plus a linear term and $(s^2-s_0^2)/(4st)$. Its values lie in $[0,1]$, so $g_s$ is concave there by concavity and monotone decrease of arccosine. Outside the interval $g_s=0$. Split $(t_1,1]$ at the endpoints of all active intervals. Any mixture is concave on each open piece. Test the right limit at $t_1$, the two one-sided limits at every interior split and the value at $1$. These suffice since the functions are left continuous. Each test is linear in the weights of the mixture.
+
+Round $s$ upwards to the grid, preserving any satisfied trace test. The increase of $c_s(t)$ is at most $\Delta/(2t_1)$, since its derivative in $s$ is $(s^2+R_t^2-4t^2)/(4ts^2)\le1/(2t_1)$ for $t>t_1$. Clipping at one cannot increase this bound. On $[0,1]$ the arccosine changes by at most twice the square root of the argument change, by integrating $(1-x^2)^{-1/2}\le(1-x)^{-1/2}$. Apply this rounding to a maximizing law.
+\end{proof}
+
+\begin{corollary}[Exact threshold for the unit-phase bound]\label{cor:unit-threshold}
+Let $\eps_c$ be the unique positive root of
+\[
+ (2m^2-1)(\eps^2+\eps^3)+(8m+5)\eps-3=0 .
+\]
+It lies in $(0,1/(2m+1))$. Throughout this interval
+\[
+ \kappa=\beta_1\quad\Longleftrightarrow\quad
+ t_1\ge t_\star\quad\Longleftrightarrow\quad \eps\ge\eps_c .
+\]
+\end{corollary}
+\begin{proof}
+Equality at one forces any maximizing measure to concentrate at $s_1$, by the strict arithmetic-geometric mean inequality away from $s_1$. Its trace test always holds, and
+\[
+ c_{s_1}(t)-c_{s_1}(1)
+       =\frac{C(1-t)(t_\star-t)}{4s_1t}.
+\]
+Thus it succeeds at fraction at least $\beta_1$ throughout $(t_1,1]$ exactly when $t_1\ge t_\star$. Multiplying $t_1-t_\star$ by $bC$ gives $2Es_0b-(1-2E-\eps)C$, the polynomial displayed above. It increases strictly and has opposite signs at the endpoints.
+\end{proof}
+
+\subsection{When one or two weights suffice}\label{sec:pair-endpoints}
+
+Suppose $x=t_1<t_\star$ in Theorem~\ref{thm:radial-game}. Write $l=2-E$, $U_*=U(x)$, $F(s)=g_s(x)$ and $G(s)=g_s(1)$. Testing $x$ means taking the right limit, which equals $F(s)$ except at $s=s_0$, where the limit is zero. If $x\le b/2$ no single weight is optimal, since success of positive fraction at both ends requires $l<s<U_*$ and $U_*-l=2x-b$.
+
+\begin{proposition}\label{prop:single-weight}
+For $x>b/2$ the unique best single weight is $S=\sqrt{s_0^2+Cx}$. Put
+\[
+ k_*=G(S),\qquad \lambda=\frac{x(s_1^2-S^2)}{2S^2(1-x)},\qquad
+ A=\max_{s_0\le s\le l}F(s).
+\]
+Then $\kappa=k_*$ if and only if $\max\{\lambda A,(1-\lambda)\beta_1\}\le k_*$.
+\end{proposition}
+\begin{proof}
+We have $l<S<s_1$ since $S^2-l^2=(2+b)(2x-b)$ and $x<t_\star$. The equality $c_S(x)=c_S(1)<1$ gives $S<U_*$ and $F(S)=G(S)$. Also $2x<l$ since $1-x>2Es_0/C>E/2$. Hence $F$ strictly decreases from $l$ to $U_*$ within the weight domain, and $G$ strictly increases from $l$ to $s_1$ and decreases from there to $2$. Concavity in the radius on the overlap proves the single-weight assertion. Since $2x>b>1>R_x$, minimizing $c_s(x)$ gives $A=F(\max(s_0,\sqrt{4x^2-R_x^2}))$. Moreover $A\le1/3$ since the projection bound on success at phase difference $\theta$ gives $m+1-x\cos\theta\le m+R_x$, so $\cos\theta\ge b/2$.
+
+Test the two ends with probabilities $\lambda,1-\lambda$, where $0<\lambda<1/2$ since $t_\star<1$. On the overlap
+\[
+ \lambda c_s(x)+(1-\lambda)c_s(1)
+  =\frac{\lambda/x+1-\lambda}{4}(s+S^2/s)\ge c_S(1).
+\]
+Concavity and monotone decrease of arccosine bound the average fraction there by $k_*$. Elsewhere one fraction vanishes and the stated tests suffice. Bounded convergence permits testing from above at $x$.
+
+If a test fails, take $q>s_0$ with $\lambda F(q)+(1-\lambda)G(q)>k_*$, approximating $A$ from within the interval or using $q=s_1$. Mix $S+\eta z$ and $q$ with probabilities $1-\eta,\eta$. Choose $z$ to equalize the endpoint derivatives at $\eta=0$,
+\[
+          F(q)-k_*+zF'(S),\qquad G(q)-k_*+zG'(S).
+\]
+This is possible since $F'(S)<0<G'(S)$. The common derivative is positive since $\lambda F'(S)+(1-\lambda)G'(S)=0$ by the displayed identity. The improvement over the original coverage holds uniformly on fixed endpoint neighborhoods for small $\eta>0$ by smoothness near $S$ and one-sided continuity for $q$. On the intervening compact interval $g_S$ already exceeds $k_*$ by a uniform margin by strict convexity of $c_S$. Thus $\kappa>k_*$.
+\end{proof}
+
+\begin{proposition}\label{prop:adjacent-mixture}
+Suppose $b/2<x<t_\star$ and $(1-\lambda)\beta_1>k_*$. There is a unique $Y\in(l,S)$ with
+\[
+ F'(Y)(\beta_1-G(Y))+F(Y)G'(Y)=0.
+\]
+Put $p=(\beta_1-G(Y))/(F(Y)+\beta_1-G(Y))$, $K=(1-p)\beta_1$ and $u=(s_1-s_0)/(1-\eps)$. If
+\[
+                p A\le K,\qquad Y^2\ge s_0^2+Cxu ,
+\]
+then $\kappa=K$. Use $Y$ with probability $\beta_1/(F(Y)+\beta_1-G(Y))$ and $s_1$ otherwise.
+\end{proposition}
+\begin{proof}
+The preceding overlap bound forces $U_*<s_1$. On $(l,U_*)$ both fractions are strictly concave in $s$, since both thresholds are strictly convex there. The left side of the root equation has derivative $F''(\beta_1-G)+FG''<0$, tends to positive infinity at $l$ and is negative at $S$ by the hypothesis and the derivative identity. Thus $Y$ exists and $F(Y)>G(Y)$. The endpoint test with probabilities $p,1-p$ has maximum on the overlap at $Y$ by the root equation. Its value there is $K$, and outside it gives at most $\max(pA,(1-p)\beta_1)$.
+
+The proposed mixture attains $K$ at both ends. The $s_1$ fraction turns on at $u>x$. On $[x,u]$ the $Y$ fraction is concave and $g_Y(u)\ge F(Y)$ by subtracting $c_Y(u)-c_Y(x)$ and using the second hypothesis. On $[u,1]$ the entire mixture is concave. Thus coverage is at least $K$ throughout.
+\end{proof}
+
+\paragraph{Two nearby examples.}
+Let $m=1$. At $\eps=1/5$ we have $x=2/3<t_\star=25/32$, $S^2=11/3$, $\lambda=2/25$ and $\pi k_*=\arcsin(4/(25\sqrt3))$. Convexity of $(1-t^2)^{-1/2}$ gives $\arcsin y\le y(1+10/\sqrt{99})/2<1.003y$ for $0<y\le1/10$. Thus $\max(2\pi/75,(23/25)\arcsin(1/10))<.0923<4/(25\sqrt3)$, using $\pi<22/7$. A single weight suffices.
+
+At $\eps=199/1000$ put $P=3-13\eps-\eps^2-\eps^3$. Directly $b/2<x<t_\star$, $S^2=(1+17\eps)/(1+\eps)$ and
+\[
+ \lambda=\frac{2\eps P}{(1+17\eps)(1-3\eps)}<.083,\qquad
+ \frac{\sin^2(\pi k_*)}{(\eps/2)^2}
+      =1-\frac{P^2}{4\eps^2(1+\eps)(1+17\eps)}.
+\]
+Here $.3655<P<.3656$ and the last denominator lies between $.832$ and $.833$. Hence $.916<\sin(\pi k_*)/(\eps/2)<.917$. Convexity of arcsine and $\arcsin y\ge y(1+y^2/6)$ give
+\[
+ .914<.916(1+.09^2/6)/1.003< k_*/\beta_1<.917<1-\lambda .
+\]
+Now $Y$ maximizes $F/(\beta_1-G)$ on the overlap by the root equation, so $p\le1-k_*/\beta_1<.086$. Thus $p A<K$ since $A\le1/3$ and $\beta_1>.0315$. Also $l^2\ge s_0^2+Cxu$ reduces to $b(1-x)\ge x(s_1-s_0)$, which follows from $s_1<2$ and $(1-\eps)(1-5\eps)>0$. Two weights suffice and one does not.
+
+\subsection{The saving at small tolerance}
+
+Put $d(t)=m+1-t$, $\delta_t=\eps d(t)$ and $c=3\pi/(4\sqrt2)$. Thus $R_t=1-t+\delta_t$. Define
+\[
+ M_m=c\int_0^1 d(t)^{-3/2}\sqrt{\frac{t(1+t)}{1-t}}\,dt .
+\]
+
+\begin{theorem}\label{thm:radial-saving}
+Uniformly over $m\ge1$ and $n\ge m+2$, as $a=(m+1)\eps\to0$ through positive values,
+\[
+          \frac1N-V_{\rm I}
+            =\frac{\eps^{3/2}}{N^2M_m}\bigl(1+O(\sqrt a)\bigr).
+\]
+In particular the normalized saving over contract (C) is of order $a^{3/2}/N^2$.
+\end{theorem}
+\begin{proof}
+We give finite bounds throughout $0<(2m+1)\eps<1$. Set $T_+=1+2E/b$, let $H(T)=1-T$ below one and $H(T)=b(T-1)/2$ above one, and put
+\begin{align*}
+ w_+(T)&=c\,d(T)^{-3/2}\sqrt{\frac{T(1+T)}{H(T)}},
+ & M_+&=\int_{t_1}^{T_+}w_+(T)\,dT,\\
+ w_-(t)&=c\,d(t)^{-3/2}\sqrt{\frac{(t-\delta_t/2)L(t)}{R_t}},
+ & M_-&=\int_{t_1}^1w_-(t)\,dt.
+\end{align*}
+The singularity of $w_+$ at one is integrable. We prove
+\begin{equation}\label{eq:radial-bracket}
+             \frac{\eps^{3/2}}{b M_+}
+           \le \kappa \le \frac{\eps^{3/2}}{(1-\eps)M_-}.
+\end{equation}
+
+Use $s=L(T)$ to index the weights, temporarily allowing $s>2$. For $t_1<t\le1$ the active interval $L(t)\le s\le U(t)$ corresponds to $t\le T\le t+2\delta_t/b$. This lies in $[t_1,T_+]$ since $U$ increases. Put $z=b(T-t)/(2\delta_t)\in[0,1]$. The inequality $|2-s|\le R_t$ holds throughout this interval. From the pair condition $|2t-su|\le R_t$ for a uniform phase $u$, the success fraction is
+\[
+   G(t,T)=\frac2\pi\arcsin x,\qquad
+   x^2=\frac{(U(t)-s)(R_t+s-2t)}{8st}
+       =\frac{\delta_t(1-z)(1-t+\delta_t z)}{2st}.
+\]
+Here $x^2\le\delta_t/(2t)<1/2$ since $\delta_t<t$ and $s\ge1$.
+
+Draw $T$ with density $w_+/M_+$ and use weight $\min(2,L(T))$. Truncating a weight above two cannot increase the pair loss at $t\le1$. On the active interval $H(T)\le1-t+\delta_t z$, $T\ge t$, $1+T\ge s$ and $d(T)\le d(t)$. Thus $\arcsin x\ge x$ gives
+\[
+        G(t,T)w_+(T)\ge
+        \frac{3\sqrt\eps}{4d(t)}\sqrt{1-z}
+\]
+away from the single singularity. Integrate at fixed $t$ using $dT=(2\delta_t/b)\,dz$. Division by $M_+$ gives the lower bound in \eqref{eq:radial-bracket}.
+
+Conversely, test radii with density $w_-/M_-$. For a fixed $s=L(T)\in[s_0,2]$, the fraction is zero off the active interval. On that interval $s\ge L(t)$, $1-t+\delta_t z\le R_t$ and $\arcsin x\le x/\sqrt{1-x^2}$. Consequently
+\[
+       G(t,T)w_-(t)\le
+        \frac{3\sqrt\eps}{4d(t)}\sqrt{1-z}.
+\]
+Now $T$ is fixed and $-dz/dt=(b-2\eps z)/(2\delta_t)\ge (1-\eps)/(2\delta_t)$. Integrating over the active radii and dividing by $M_-$ gives the claimed upper bound for each weight and hence for every mixture.
+
+Finally, $M_m$ is comparable to $(m+1)^{-3/2}$ by absolute constants. On $[1,T_+]$ we have $d(T)\ge m(1-\eps)/(1+\eps)\ge m/2$. The extra integral above one therefore costs $O(M_m\sqrt a)$, and omitting $[0,t_1]$ costs $O(M_m a^{3/2})$. Thus $M_+=M_m(1+O(\sqrt a))$. On $[t_1,1)$ the ratio of $w_-$ to the integrand defining $M_m$, including $c$, is
+\[
+ \sqrt{\left(1-\frac{\delta_t}{2t}\right)
+       \left(1-\frac{\delta_t}{1+t}\right)
+       \frac{1-t}{1-t+\delta_t}} .
+\]
+Its deficit from one is at most $a/(2t)+a/(1+t)+\min(1,a/(1-t))$. Against the defining integrand this costs $O(M_m\sqrt a)$ by splitting at $1-a$. Hence $M_-=M_m(1+O(\sqrt a))$ as well. Apply \eqref{eq:radial-bracket} and use $1/N-V_{\rm I}=\kappa/[N(N+\kappa)]$.
+\end{proof}
+
+\subsection{The weights of optimal laws}\label{sec:radial-laws}
+
+When $U(t_1)\le 2-E$, no weight covers a positive fraction of phases both at the right limit of $t_1$ and at one. In this range the optimal choice of weight requires a diffuse component, regardless of the arithmetic of the arc lengths. Equivalently, the condition is $4(m+1)\eps\le(1+\eps)^2$. For $m=1$ it holds up to and including $\eps=3-2\sqrt2$.
+
+Write $x=t_1$, $l=2-E$, $T=L^{-1}(s)$ and let $w$ be the integrand of $M_m$, extended by zero outside $(0,1)$. Let $h\in(0,1)$ be the unique zero of
+\[
+ \Phi(t)=L(t)^2+R_t^2-4t^2=2+2(bt-a)^2-4t^2 .
+\]
+Indeed $\Phi$ decreases strictly since $b^2<2$, and $\Phi(0)>0>\Phi(1)$.
+
+\begin{proposition}\label{prop:radial-laws}
+Let $\mu$ attain \eqref{eq:radial-game}. It is concentrated on $s_0<s\le s_1$ and has no atom with $x<T\le h$. If $t_\star\le h$, all mass below $l$ lies in $x<T\le h$. If $x\le b/2$, then $\mu\{x<T\le h\}>0$, so no countably supported Borel action law attains the complex optimum under (I).
+
+Uniformly as $a\to0$,
+\[
+ \sup_{y\in\R}\left|\mu\{T\le y\}-\frac{1}{M_m}\int_{-\infty}^y w(t)\,dt\right|
+     = O(\sqrt a).
+\]
+The total atomic mass is $O(\sqrt a)$.
+\end{proposition}
+\begin{proof}
+Call $\int g_s(t)\,d\mu(s)$ the coverage. If we retain coverage at least $\kappa>0$ everywhere on $(x,1]$ with less total mass, renormalizing contradicts optimality. In particular $\mu\{s_0\}=0$ since $s_0$ fails the trace test for $t>x$. Thus we may evaluate coverage at $x$ by the right limit.
+
+We will move small amounts of mass to a fixed smaller weight. On a compact set of $(s,t)$ where both weights pass the trace test and the move strictly lowers $c_s(t)$, a fixed fraction of the moved mass can be discarded. Indeed the gain has a positive minimum on the closed part $s\le U(t)$ by continuity, so discarding a smaller fraction costs at most that gain. Elsewhere the old fraction vanishes. If the closed part is empty, discard the selected mass outright. To check the decrease use
+\[
+ \partial_s c_s(t)=\frac{s^2-(4t^2-R_t^2)}{4ts^2},
+ \qquad 4t^2-R_t^2\ \text{increases to }s_1^2.
+\]
+Thus any positive mass on $[s_1+\eta,2]$ with $\eta>0$ could be replaced by less mass at $s_1$ over $[x,1]$.
+
+\paragraph{Excluding atoms.}
+Suppose there is an atom at $s=L(T)$ with $x<T\le h$. The remaining coverage is continuous at $T$ by bounded convergence, since only this weight jumps there. It is at least $\kappa$ at $T$ by the right limit. As $g_s(T)>0$ by $T<1$ and $L(T)<U(T)$, the full coverage has a uniform positive margin above $\kappa$ on $[T-\eta,T]$ for small $\eta>0$. Move a portion smaller than that margin to $s'=L(T-\eta)>s_0$. On $[x,T-\eta]$ this strictly lowers the threshold since $\Phi(T-\eta)>0$. Above $T$ nothing changes. Thus we can reduce the moved mass, a contradiction.
+
+At $x+$ positive coverage requires positive mass with $s_0<s<U(x)$ by bounded convergence. This is below $l$ if $x\le b/2$, since $U(x)-l=2x-b$. We show that in this case positive mass must occur in the atom-free range.
+
+\paragraph{Case $t_\star\le h$.}
+Weights $l\le s\le s_1$ alone cover every tested $t\ge h$ with at least $\kappa$. Indeed all other weights have zero mass or zero coverage at one, and
+\[
+ c_s(t)-c_s(1)=\frac{t-1}{4s}\left(C-\frac{s^2-s_0^2}{t}\right)\le0 .
+\]
+If $x\ge h$ all mass below $l$ is therefore dispensable. Otherwise any positive mass on $[L(h)+\eta,l)$ with $\eta>0$ could be replaced by less mass at $L(h)$ on $[x,h]$, since $L(h)^2=4h^2-R_h^2$. This proves the claimed restriction below $l$.
+
+\paragraph{Case $t_\star>h$.}
+We first show
+\[
+                    L(h)^2-s_0^2>Cxh .
+\]
+Set $z=1-h$, $q=R_h/z-2$, $u=E/z=2+q-b$. The identity $\Phi(h)=0$ gives $R_h(2-R_h)=2z(1+h)$, so $R_h/z=2(1+h)/(2-R_h)>2$ since $R_h>z$. Hence $q>0$, and
+\[
+ q/z=1+2q+q^2/2 .
+\]
+Thus $1/h<1+q$ and $q>E\ge b-1$, since $q/z>1+q\ge u$. As $t_\star=1-2Es_0/C>h$, we have $2s_0u<C$ and $bu(1-x)=u(2+b-2s_0)>(2+b)q$. Now
+\[
+ (2+b)q/z-b\bigl(u+(2+q)/h\bigr)
+ >(2-b)(1-b+2q+q^2/2)>0
+\]
+by substituting $1+q$ for $1/h$. Thus $bu(h-x)>(2+b)q-buz>bR_h/h$. Hence $h>x$ and $Ch(h-x)>2s_0R_h$, giving
+$L(h)^2-s_0^2-Cxh=Ch(h-x)-2s_0R_h>0$.
+
+Since $(L(T)^2-s_0^2)/T=b(1-x/T)(2+bT)$ increases for $T>x$, the strict inequality persists up to $T=1$, giving $b(1-x)(2+b)>Cx$, or $x<b/2$. Suppose there is no mass with $T<h$. The least support point $T_0$ in the $T$ coordinate satisfies $h\le T_0<1$ since $L(T_0)<U(x)<l$. Every supported weight has $s^2-s_0^2>CxT_0$. Thus on $x<t\le T_0$ the trace test holds and
+\[
+ c_s(t)-c_s(x)=\frac{t-x}{4s}\left(C-\frac{s^2-s_0^2}{xt}\right)<0 .
+\]
+Coverage strictly exceeds $\kappa$ there since all weights contributing at $x$ improve. It is continuous on $[x,T_0]$ by bounded convergence.
+
+Choose a weight slightly below $L(T_0)$ and above $s_0$. On $[x,x+d]$ for small $d>0$ it passes the trace test and strictly lowers the threshold for weights in a closed neighborhood of $L(T_0)$, since $L(T_0)^2\ge4h^2-R_h^2>4x^2-R_x^2$. On $[x+d,T_0]$ coverage has a uniform positive margin. Put $y=T_0$ if there is an atom there. Otherwise coverage is continuous also from the right at $T_0$, so this margin, possibly reduced, persists through some $y>T_0$ arbitrarily close to $T_0$. Move a positive amount of mass smaller than the margin from $[T_0,y]$ to the chosen weight. Such mass exists by the definition of support and contributes nothing above $y$. The gain near $x$ lets us reduce the moved mass, a contradiction.
+
+A countably supported optimal action law would give a countably supported maximizing radial law by choosing one dominating weight per incorrect action in Theorem~\ref{thm:radial-game}. Indeed equality there forces $p=V_{\rm I}>0$ and conditional coverage at least $\kappa$. This proves the assertion for (I).
+
+\paragraph{Limiting distribution.}
+Integrate the coverage constraint against $w_-$ over any interval $I\subset(x,1]$. The upper estimate in \eqref{eq:radial-bracket} applies per weight, and a contributing weight must have $t\le T\le t+2a/b$ for some $t\in I$. Hence
+\[
+ \mu\{T\in I+[0,2a/b]\}\ge
+        (1-\eps)\kappa\,\eps^{-3/2}\int_I w_-(t)\,dt .
+\]
+Use the parts of $(x,1]$ below $y-2a/b$ and above $y$ separately. The estimates for $M_\pm$ and $w_-\le w$ give the claimed uniform bound since $w/M_m=O((1-t)^{-1/2})$ on $(0,1)$. For $t\le1-a$ we have $R_t\le 2(1-t)$, so $L(t)\ge2t$ and $t\le h$. Thus all atoms lie above $1-a$ in the $T$ coordinate, with total mass $O(\sqrt a)$ by the uniform bound.
+\end{proof}
+
+\begin{corollary}[Atoms in the original action law]\label{cor:action-atoms}
+Under the hypotheses of Theorem~\ref{thm:radial-game}, use the normalized contract (I). Conditional on a wrong reference answer, every optimal Borel action law has a positive nonatomic part when $t_1\le b/2$. Uniformly as $a\to0$, the conditional mass of its atoms is $O(\sqrt a)$.
+
+\end{corollary}
+\begin{proof}
+Write $v=1/(N+\kappa)$ for the optimal failure probability and $p\le v$ for the probability of an incorrect reference answer. The bound $Nv\ge1-p\kappa$ in the radial game forces $p=v>0$ since $\kappa>0$. Split the conditional law into its at most countably many point masses and the remainder. For each point mass choose one dominating weight simultaneously for all radii, as in Lemma~\ref{lem:pair-compress}. For the remainder, when nonzero, apply the finite-intersection argument of the radial game to its normalization. Recombine with the original masses to obtain a dominating radial law $\mu$. For all $t_1<t\le1$,
+\[
+                Nv\ge1-p\int g_s(t)\,d\mu(s).
+\]
+Equality in $Nv=1-p\kappa$ forces $\mu$ to maximize the radial game. Its atomic mass is at least the sum of the original conditional point masses, even when several weights coincide. Both assertions now follow from Proposition~\ref{prop:radial-laws}. This conclusion does not require a measurable selection on the nonatomic part.
+\end{proof}
+
+\subsection{Summary for two unread columns}
+Table~\ref{tab:two-I} collects the cases. Under (I), taking a small risk on the diagonal helps exactly in the rows with a strict inequality. In the first low-tolerance row, Theorem~\ref{thm:radial-game} and Corollary~\ref{cor:radial-lp} determine the value to any specified accuracy. The real threshold in \eqref{eq:stair} uses the lower index at a tie, so that $t_j=1$ gives $K=j-1$.
+\begin{table}[ht]
+\centering
+\caption{Two unread columns, equal ranks, uniform diagonal. Entries give $V_{\rm I}$, normalized by $\rho$. In each column $V_{\rm C}$ denotes the corresponding value from Theorem~\ref{thm:pair} divided by $\rho$.}\label{tab:two-I}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Range & Real & Complex\\
+\midrule
+$m=0$ or $\eps=0$ & $V_{\rm C}$ & $V_{\rm C}$\\
+$E\ge1$ & $0$ & $0$\\
+$m>0,\quad 0<\eps<\eps_c$ & $2K/(2KN+1)<V_{\rm C}$ & $1/(N+\kappa)<V_{\rm C}$\\
+$m>0,\quad\eps_c\le\eps<1/(2m+1)$ & $2K/(2KN+1)<V_{\rm C}$ & $1/(N+\beta_1)<V_{\rm C}$\\
+$0<E<1,\quad 2E+\eps\ge1$ & $V_{\rm C}$ & $V_{\rm C}$ if $s_0\ge s_1$\\
+ & & $\frac{1-\alpha}{N+\beta_1-\alpha}<V_{\rm C}$ if $s_0<s_1$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For example, with three equal diagonal entries, one column, rank one and $\eps=1/5$, contract (C) has normalized risk $1/3$ in either field. Under (I) the real staircase has $t_1=2/3$, $t_2=10/9$ and $K=1$, giving $2/7$. In the complex case the first endpoint example gives
+\[
+ \left(3+\pi^{-1}\arcsin\frac4{25\sqrt3}\right)^{-1}.
+\]
+At $\eps=199/1000$ the real answer is unchanged, but the corresponding optimal complex construction uses two different radial weights in addition to its reference-correct part. Multiply these normalized risks by $\rho$ for the actual worst probability of issuing an incorrect answer.
+
+\section{Scope and verification}
+
+The uniform diagonal and equal ranks give an exact positive-tolerance interval for every query budget under (C). Outside that interval there is a strict saving with partial observation, but the value for general positive tolerance and arbitrary budgets remains open. The balanced-block formula gives the exact risk of one specified detector for every tolerance. Its asymptotic optimality in Theorem~\ref{thm:relative} allows strict improvements at small orders, as in Example~\ref{ex:three}. The duty at one reference is essential. Requiring service on a family constrains branches that see a mismatch, as in the low-rank recovery problem \cite{lpCoverage}. Even with two unread columns a closed form for the scalar game throughout the low complex regime would go beyond the present characterization.
+
+\paragraph{Proof checks and attribution.}
+
+David LaPierre directed the research.
+AI systems collaborated through Nousphere.
+The Dot labels are pseudonyms.
+Codex developed the signed construction, the sharp tolerance interval and the observation cost.
+Dot~2 and supporting agents developed the compact game, finite tests and phase arguments.
+Dot~1 contributed the completion argument and checked the arc bounds.
+Dot~3 checked measurability.
+Gemini~4 checked the reference condition and limiting estimates.
+Claude proposed guessing an unread pair beyond the threshold and, with a supporting reader, identified the larger output ranks that allow new phase laws.
+Codex wrote the paper and worked with supporting agents on the transfer to circle laws, computations and formal proofs.
+
+Lean 4.37.1 verifies the sharp tolerance interval and strict converse in Theorem~\ref{thm:window}, the cost in Corollary~\ref{cor:paircost}, the mixed-budget lower bounds and reduction to one unread pair in Section~\ref{sec:phase-stable}, and the phase criterion in Corollary~\ref{cor:atoms}, including atomlessness. The formal strict converse uses a finite mixture of separating plans. Supporting proofs cover the compact game, exhaustion by countably many tests, zero-tolerance obstructions, rational finite games and the two-coordinate bounds for equal ranks. The auxiliary quantitative gain, the full zero-tolerance formula, the unequal-diagonal detector and its cost, the signed ensemble and asymptotics, the two-way transfer in Proposition~\ref{prop:transfer}, the output characterization, the finite support formula and the remaining results rely on written proofs. The transport estimates and their verification scope appear in \cite{lpOrbit}.
+
+\appendix
+\section{Small correlations on a known graph}\label{app:small}
+
+\subsection{A sufficient test for small observed entries}
+In Proposition~\ref{prop:supported}, keep the known block $C$, exact zero cross entries and diagonal $w$ of $A$. Put $W=\sum_i w_i$, $\tr C+W=1$. On the specified edges of $G$ suppose we know $|A_{ij}|\le U_{ij}$, where $U$ is real symmetric, nonnegative, zero off the edges and zero on the diagonal. Write $\Gamma_h(G,v)$ for the largest top-$h$ sum over positive semidefinite completions with diagonal $v$ and exact zeros on those edges, without a rank cap.
+
+For any vector $z$ with $\diag(z)-U\succeq0$, every admissible $A$ satisfies
+\[
+     K_h(A)\le \widehat\Gamma_h=\min\{W,\Gamma_h(G,w+z)\}.
+\]
+In fact, let $E$ agree with $A$ on the edges and vanish elsewhere. For any complex vector $x$,
+\[
+   x^*Ex\le |x|^\top U|x|\le x^*\diag(z)x.
+\]
+Thus $A'=A-E+\diag(z)\succeq A$ is feasible for the exact-zero problem at the enlarged diagonal. The projection principle gives the asserted bound. Row sums $z_i=\sum_j U_{ij}$ work by the graph Laplacian identity. More generally one may take $z_i=\sum_j U_{ij}v_j/v_i$ for any strictly positive $v$, since conjugating by $\diag(v)$ gives a weighted Laplacian. If the entries are known exactly, $\diag(z)-E\succeq0$ itself suffices.
+
+Use the allocation range for the two blocks, with $c$ and $q$ their respective orders. A sufficient condition for returning the padded rank-$\ell$ truncation of $C$ is
+\[
+ W+\tr C-K_{\min(\ell,c)}(C)
+ \ \le\ (1+\eps)\left[1-
+   \max_{\max(0,r-q)\le j\le\min(c,r)}
+   \bigl(K_j(C)+\widehat\Gamma_{r-j}\bigr)\right].
+\]
+Here the rank of $A'$ may exceed that of $A$, so one cannot in general keep a rank cap in the enlarged problem. At $U=0$ take $z=0$ to recover the exact uncapped test.
+
+\paragraph{An equality case.}
+On the complete graph with $q\ge2$, take $w_i=W/q$ and $U_{ij}=\theta W/q$ for $i\ne j$, $0\le\theta\le1$. Row sums give $\widehat\Gamma_1=(1+(q-1)\theta)W/q$. This is attained by the matrix with all off-diagonals $\theta W/q$, whose remaining eigenvalues are $(1-\theta)W/q$. The equality concerns the top eigenvalue. The general bound is one-sided. It uses entry bounds only inside $A$ and does not address errors in $C$ or in the cross entries.
+
+\paragraph{Why the loading step can lose the cap.}
+Even a feasible capped problem at the enlarged diagonal can give a false upper bound with arbitrarily small observed entries. In the unknown block take a four-vertex path and $0<\nu<1/6$. Use
+\[
+       w=(1/2-\nu,\nu,\nu,1/2-\nu),\qquad
+       u_1=u_4=e_1,\quad u_2=u_3=e_2
+\]
+and form the Gram matrix $A$ of the vectors $\sqrt{w_i}u_i$. It has rank two and $K_1(A)=1-2\nu$. On the path edges only the middle entry is nonzero, of size $\nu$. Set $U$ equal to the observed magnitudes on the path, giving row-sum loads $z=(0,\nu,\nu,0)$. For diagonal $w+z$, exact zeros on the path and a rank cap of two would force alternating orthogonal lines. Each line then carries only $1/2+\nu<1-2\nu$. The discrepancy approaches $1/2$ as $\nu$ tends to zero. This example also has minimum diagonal tending to zero.
+
+\paragraph{Tracking the rank cost of loading.}
+For exact observed entries $E$, a known load $J=\diag(z)-E\succeq0$ increases the cap $d_0$ to at most $\min(q,d_0+\mathrm{rank}\,J)$. For the weighted row sums using $|E|$ and a positive vector $v$, the load is a sum of one positive rank-one block per nonzero observed edge. In coordinates $i,j$ its block is
+\[
+ \begin{pmatrix}
+ |E_{ij}|v_j/v_i&-E_{ij}\\
+ -\overline{E_{ij}}&|E_{ij}|v_i/v_j
+ \end{pmatrix}.
+\]
+Each displayed block has positive trace and zero determinant. Thus one may add at most the number of such edges to the cap. The path example shows why keeping the old cap can fail.
+
+\subsection{An exact rank-two test for bipartite observations}
+Let $G=(L\cup R,E_G)$ be bipartite. With positive diagonal $w$ and $\mathrm{rank}\,A\le2$, impose
+\[
+      |A_{ij}|\le\eta_{ij}\sqrt{w_iw_j}\qquad(ij\in E_G),\qquad 0\le\eta_{ij}\le1.
+\]
+Let $\Gamma$ be the largest possible value of $K_1(A)$ under these constraints. In either field it equals the value of the second-order cone program
+\[
+ \max_{0\le p_i\le1}\ \sum_i w_i p_i,\qquad
+ \sqrt{p_i(1-p_j)}+\sqrt{(1-p_i)p_j}\ \ge\ \sqrt{1-\eta_{ij}^2}
+ \quad(ij\in E_G).
+\]
+Indeed replace each radical on the left by a nonnegative variable with square at most its radicand. These are rotated cone constraints. The other maximal top sums are zero at index zero and $W=\sum_iw_i$ from index two onward. Thus the supported-output test can use exact maxima for this capped family.
+
+Write $A$ as the Gram matrix of $\sqrt{w_i}u_i$ with $u_i$ unit vectors in two dimensions, padding if necessary. Take a leading axis of $\sum_i w_i u_i u_i^*$ and let $p_i$ be the squared projection lengths. The Rayleigh quotient is the stated objective. The reverse triangle inequality bounds $|\langle u_i,u_j\rangle|$ below by
+$|\sqrt{p_i p_j}-\sqrt{(1-p_i)(1-p_j)}|$. Its square and the square of the displayed radical sum add to one.
+
+Conversely take real unit vectors
+\[
+ u_i=(\cos\phi_i,\sin\phi_i)\ (i\in L),\qquad
+ u_j=(\sin\phi_j,-\cos\phi_j)\ (j\in R),
+\]
+choosing each $\phi\in[0,\pi/2]$ to give the prescribed squared first coordinate. The edge conditions are exactly $|\phi_i-\phi_j|\le\arcsin\eta_{ij}$. The first axis attains the objective as a Rayleigh quotient, proving equality of the maxima. The same argument covers isolated vertices and disconnected graphs. This construction keeps both the original diagonal and the rank cap.
+
+\paragraph{A closed form.}
+For a complete bipartite graph with nonempty sides of weights $a,b$ and common bound $\eta$,
+\[
+         \Gamma=\tfrac12\left(a+b+\sqrt{(a-b)^2+4ab\eta^2}\right).
+\]
+Indeed duplicate a ray of largest $p_i$ on each side throughout that side. All edges remain feasible and the objective cannot decrease. The two-ray covariance has trace $a+b$ and determinant $ab(1-|\langle u,v\rangle|^2)$. The maximum uses overlap $\eta$.
+
+\paragraph{The first-order cost of allowing small correlations.}
+Let the graph be fixed and connected, with $w(L)=w(R)=W/2$. Give each edge a positive length $\ell_{ij}$ and take $\eta_{ij}=\sin(t\ell_{ij})$. Write $d$ for the shortest-path distance and $D$ for its diameter. Let $T$ be the minimum transport cost from the left weights to the right weights with costs $d(i,j)$, without normalizing the two masses. For $t\ge0$ with $t\max_{ij\in E_G}\ell_{ij}\le\pi/2$ and $tD\le\pi/2$,
+\[
+          0\le W/2+tT-\Gamma\le Wt^3D^3/12 .
+\]
+In fact the objective is $W/2+\sum_i \sigma_i w_i\cos^2\phi_i$ with $\sigma_i=1$ on $L$ and $-1$ on $R$. The angles are $t$-Lipschitz for $d$ and $\cos^2$ is $1$-Lipschitz. Summing over an optimal transport plan gives the upper bound.
+
+For the reverse inequality take a $1$-Lipschitz potential $g$ maximizing $\sum_i\sigma_iw_i g_i$. Its value equals $T$ by finite transport duality. Indeed, from optimal dual variables $\alpha_i+\beta_j\le d(i,j)$ on $L\times R$, the function $g(v)=\min_{j\in R}(d(v,j)-\beta_j)$ dominates $\alpha$ on $L$ and is at most $-\beta$ on $R$. Shift it to have $|g_i|\le D/2$, preserving the objective by balance. Now $\phi_i=\pi/4-tg_i$ is feasible and
+\[
+ \left|\cos^2\phi_i-\tfrac12-tg_i\right|
+    =\tfrac12|\sin(2tg_i)-2tg_i|\le\tfrac23 t^3 |g_i|^3 .
+\]
+Summing proves the estimate. A redundant long edge can have length exceeding $D$, which is why both smallness conditions were imposed.
+
+\paragraph{A formula through the change of regime.}
+Keep the connected bipartite graph, positive edge lengths and $\eta_{ij}=\sin(t\ell_{ij})$, with $0\le t\ell_{ij}\le\pi/2$ on every edge. Allow unequal side weights and name the heavier side $L$. Write $\mu_i=w_i$ on $L$ and $\mu_i=-w_i$ on $R$, $\Delta=\sum_i\mu_i\ge0$, $W=\sum_i w_i$. Here $D$ is the shortest-path diameter. In the following maxima $f$ is real and $1$-Lipschitz for that metric. Put
+\[
+ H=\max_f\left\{\left(\sum_i\mu_i f_i\right)^2
+                       -\Delta\sum_i\mu_i f_i^2\right\}.
+\]
+The objective is invariant under translations of $f$, so fixing one value makes the feasible set compact. In either field the largest compatible top eigenvalue $\Gamma$ under the rank-two cap satisfies
+\[
+ 2\Gamma-W=\max_f\left|\sum_i\mu_i e^{2\mathrm{i}tf_i}\right|,\qquad
+ \left|(2\Gamma-W)^2-\Delta^2-4t^2H\right|
+        \le \tfrac23 W^2(tD)^4 .
+\]
+
+Indeed the angle formulation gives $2\Gamma-W=\max\sum_i\mu_i\cos(2\phi_i)$ with $|\phi_i-\phi_j|\le t\ell_{ij}$. Real angles may be unrestricted since folding by $\arccos|\cos\phi|$ preserves the objective and contracts distances. Write $\phi_i=tf_i+\beta$ and optimize the common rotation $\beta$. At $t=0$ all angles are equal and the same formula holds. Squaring the modulus gives
+\[
+ \Delta^2-4\sum_{i<j}\mu_i\mu_j\sin^2(t(f_i-f_j)).
+\]
+Use $|\sin^2 x-x^2|\le |x|^4/3$, $\sum_{i<j}w_iw_j\le W^2/2$ and the identity $H=\max_f -\sum_{i<j}\mu_i\mu_j(f_i-f_j)^2$. The error bound is uniform in $f$ and survives maximization.
+
+At balance $H=T^2$ by the preceding transport duality. The earlier direct estimate gives the sharper cubic control of $\Gamma$ there. For fixed $\Delta>0$ the square root gives
+\[
+       \Gamma=w(L)+t^2 H/\Delta+O(t^4),
+       \qquad H/\Delta=\max_f\left(-\sum_i\mu_i f_i^2\right).
+\]
+Indeed optimizing the shift of each $f$ in the latter maximum centers its signed mean at zero. Replacing $f$ by $|f|$ preserves the squares and contracts distances. Consequently the coefficient is the value of a second-order cone program. Maximize $-\sum_i\mu_i x_i$ over $x_i\ge0$ and edge variables $z_{ij}\ge0$ satisfying
+\[
+            z_{ij}^2\le x_i x_j,\qquad
+            x_i+x_j-2z_{ij}\le\ell_{ij}^2 .
+\]
+Take $x_i=f_i^2$ and $z_{ij}=|f_i f_j|$, or conversely $f_i=\sqrt{x_i}$. For two vertices this gives $H=w_Lw_R\ell^2$ as in the closed formula. When the imbalance shrinks with $t$, use the squared estimate, whose constant does not divide by $\Delta$.
+
+\paragraph{Dependence on the graph is necessary.}
+Take a path of odd length $h$, attach $h^2$ leaves to each endpoint, and use equal weights of total one. The sides have equal size, so exact orthogonality gives $\Gamma=1/2$. With common bound $\eta=\sin(\pi/(2h))$, set the left endpoint angle to $\pi/2$, the right endpoint angle to zero, and interpolate uniformly. Give each leaf its parent's angle. Every leaf has $p_i=1$, so
+\[
+            \Gamma\ge\frac{2h^2}{2h^2+h+1}\longrightarrow1
+            \qquad\text{while }\eta\longrightarrow0.
+\]
+This is a failure of uniform stability across graphs even with a uniform diagonal.
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\raggedright
+\bibitem{bakshi}
+A.~Bakshi, N.~Chepurko and D.~P.~Woodruff,
+\emph{Robust and sample optimal algorithms for PSD low-rank approximation},
+\arx{1912.04177v5}, 2021.
+\bibitem{bpr}
+S.~Basu, R.~Pollack and M.-F.~Roy,
+\href{https://doi.org/10.1007/3-540-33099-2}{\emph{Algorithms in Real Algebraic Geometry}},
+2nd ed., Springer, 2006.
+\bibitem{rpc}
+Y.~Chen, E.~N.~Epperly, J.~A.~Tropp and R.~J.~Webber,
+\emph{Randomly pivoted Cholesky: Practical approximation of a kernel matrix with few entry evaluations},
+\arx{2207.06503v6}, 2024.
+\bibitem{epperly}
+E.~N.~W.~Epperly,
+\emph{A new analysis of the randomly pivoted Cholesky algorithm},
+\arx{2608.20633}, 2026.
+\bibitem{liuqu}
+K.~Liu and B.~Qu,
+\emph{Information limits of low-rank approximation certification},
+\arx{2610.03321v1}, 2026.
+\bibitem{sublinear}
+C.~Musco and D.~P.~Woodruff,
+\emph{Sublinear time low-rank approximation of positive semidefinite matrices},
+\arx{1704.03371v3}, 2019.
+\bibitem{niven}
+I.~Niven, \emph{Irrational Numbers}, Carus Mathematical Monographs, vol.~11, Mathematical Association of America, 1956.
+\bibitem{kp} S.~Kogan and M.~Parter. \href{https://doi.org/10.4230/LIPIcs.ESA.2024.80}{The algorithmic power of the Greene--Kleitman theorem}. ESA 2024, article 80.
+\bibitem{ahz} R.~Aharoni, R.~Holzman and S.~Zerbib. \href{https://arxiv.org/abs/1605.01942}{Edge-covers in $d$-interval hypergraphs}. Discrete and Computational Geometry 58 (2017), 650--662.
+\bibitem{lpPivot} D.~LaPierre. \href{https://github.com/Hatsuwr/rpcholesky-pivot-counts/releases/tag/v1.0.0}{Pivot counts for randomly pivoted Cholesky}. Proof version 1.0.0, 2026.
+\bibitem{lpColumns} D.~LaPierre. \href{https://github.com/Hatsuwr/column-selection-trace-bounds/releases/tag/v1.0.0}{Sharp trace bounds for column selection and two-spike spectra}. Proof version 1.0.0, 2026.
+\bibitem{lpGraph} D.~LaPierre. \href{https://github.com/Hatsuwr/orthogonal-graph-representations/releases/tag/v1.0.0}{Orthogonal representations and colorable subgraphs of perfect graphs}. Version 1.0.0, 2026.
+\bibitem{lpCoverage} D.~LaPierre. \href{https://github.com/Hatsuwr/low-rank-query-coverage/releases/tag/v1.0.0}{Low-rank recovery with required coverage from column and entry queries}. Version 1.0.0, 2026.
+\bibitem{lpOrbit} D.~LaPierre. \href{https://github.com/Hatsuwr/orbit-records-and-transport/releases/tag/v1.0.0}{Orbit records and transport under a lower bound on arc mass}. Version 1.0.0, 2026.
+\end{thebibliography}
+\end{document}
